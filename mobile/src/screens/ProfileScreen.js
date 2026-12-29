@@ -1,0 +1,63 @@
+import { Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSession } from '../session';
+import SocialIcon from '../SocialIcon';
+import { colors } from '../theme';
+import { Body, Heading, Title } from '../ui';
+
+const APPS = ['Instagram', 'WhatsApp', 'Facebook', 'Snapchat'];
+
+export default function ProfileScreen({ navigation }) {
+  const insets = useSafeAreaInsets();
+  const { user, logOut } = useSession();
+  const connected = user.connectedApps || [];
+  const rows = [
+    ['My level', `${user.level}, ${Math.max(0, (user.level === 'Silver' ? 25 : user.level === 'Gold' ? 50 : user.level === 'Star' ? 0 : 10) - (user.approvedCount || 0))} tasks to the next level`, 'Level'],
+    ['Payment details', user.payVerified ? 'PAN and UPI saved' : 'PAN check and UPI ID', 'VerifyPay'],
+    ['Invite friends', 'Get 50 coins for each friend', 'Invite'],
+    ['Help', 'Ask us or report a task', 'Help'],
+    ['Notifications', 'Approvals, payments and new tasks', 'Notices'],
+    ['Heart', user.heartFull ? 'See the heart wait' : 'Tap the heart', 'Heart'],
+    ['Settings', 'Language, alerts and privacy', 'Settings'],
+  ];
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.white }}>
+      <View style={{ backgroundColor: colors.marigold, padding: 20, paddingTop: insets.top + 24, gap: 4 }}>
+        <Title>{user.name}</Title>
+        <Body>+91 {user.phone} · Verified</Body>
+        <Body>{user.approvedCount || 0} tasks completed</Body>
+      </View>
+      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 44, gap: 8 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Heading>Connected apps</Heading>
+          <Pressable onPress={() => navigation.navigate('FindApps')}><Body bold style={{ color: colors.pink }}>Manage</Body></Pressable>
+        </View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginBottom: 8, rowGap: 12 }}>
+          {APPS.map((name) => (
+            <View key={name} style={{ alignItems: 'center', gap: 4, width: '23%' }}>
+              <SocialIcon name={name} />
+              <Body style={{ fontSize: 13 }}>{name}</Body>
+              <Body muted style={{ fontSize: 12 }}>{connected.includes(name) ? 'Connected' : 'Not yet'}</Body>
+            </View>
+          ))}
+        </View>
+        {rows.map(([label, note, screen]) => (
+          <Pressable key={label} onPress={() => navigation.navigate(screen)} style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.line, flexDirection: 'row', alignItems: 'center' }}>
+            <View style={{ flex: 1 }}>
+              <Body bold>{label}</Body>
+              <Body muted style={{ fontSize: 15 }}>{note}</Body>
+            </View>
+            <Body muted>›</Body>
+          </Pressable>
+        ))}
+        <Pressable onPress={() => navigation.navigate('EditDetails', { editing: true })} style={{ paddingVertical: 12 }}>
+          <Body bold>Edit my details</Body>
+        </Pressable>
+        <Pressable onPress={logOut} style={{ paddingVertical: 12 }}>
+          <Body bold style={{ color: colors.error }}>Log out</Body>
+        </Pressable>
+      </ScrollView>
+    </View>
+  );
+}
