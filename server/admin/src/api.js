@@ -6,7 +6,7 @@ export async function call(method, path, body) {
   const token = getToken();
   let res;
   try {
-    res = await fetch(`/api${path}`, {
+    res = await fetch(`/api/v1/admin${path}`, {
       method,
       headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
       body: body && JSON.stringify(body),

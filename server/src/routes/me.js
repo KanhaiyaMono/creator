@@ -151,20 +151,36 @@ meRouter.post('/notices/read', async (req, res) => {
   res.json({ ok: true });
 });
 
+const heartCountOf = (user) => Math.max(0, Math.min(100, user.heartCount || (user.heartFull ? 100 : 0)));
+
 meRouter.post('/heart/start', async (req, res) => {
-  if (req.user.heartFull && req.user.heartReadyAt && req.user.heartReadyAt > new Date()) {
+  if (req.user.heartReadyAt && req.user.heartReadyAt > new Date()) {
     throw new AppError(400, 'HEART_WAIT', 'The heart is filling. Come back when the wait is over.');
   }
-  req.user.heartFull = false;
+  if (heartCountOf(req.user) >= 100) {
+    req.user.heartCount = 0;
+    req.user.heartFull = false;
+  }
   await req.user.save();
   res.json({ user: publicUser(req.user) });
 });
 
 meRouter.post('/heart/finish', async (req, res) => {
-  req.user.heartFull = true;
+  if (req.user.heartReadyAt && req.user.heartReadyAt > new Date()) {
+    throw new AppError(400, 'HEART_WAIT', 'The heart is filling. Come back when the wait is over.');
+  }
+  const next = Math.min(100, heartCountOf(req.user) + 10);
+  req.user.heartCount = next;
+  req.user.heartFull = next >= 100;
   req.user.heartReadyAt = new Date(Date.now() + 12 * 60 * 60 * 1000);
+  if (next >= 100) req.user.heartFullUntil = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
   await req.user.save();
-  await Notice.create({ user: req.user._id, title: 'Heart is filling', body: 'Come back in 12 hours when the heart is full.', kind: 'heart' });
+  await Notice.create({
+    user: req.user._id,
+    title: next >= 100 ? 'Heart is full' : 'You got 10 hearts',
+    body: next >= 100 ? 'Your profile has a gold frame for 7 days.' : 'Come back in 12 hours to fill the heart more.',
+    kind: 'heart',
+  });
   res.json({ user: publicUser(req.user) });
 });
 

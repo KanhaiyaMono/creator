@@ -18,8 +18,16 @@ export default function WelcomeScreen({ navigation }) {
     setBusy(true);
     setError('');
     try {
-      const { testCode } = await request('POST', '/auth/otp', { body: { phone } });
-      navigation.navigate('Otp', { phone, testCode });
+      let intent = 'login';
+      let sent;
+      try {
+        sent = await request('POST', '/auth/login', { body: { phone } });
+      } catch (err) {
+        if (err.code !== 'NO_ACCOUNT') throw err;
+        intent = 'signup';
+        sent = await request('POST', '/auth/signup', { body: { phone } });
+      }
+      navigation.navigate('Otp', { phone, testCode: sent.testCode, intent });
     } catch (err) {
       setError(err.message);
     } finally {

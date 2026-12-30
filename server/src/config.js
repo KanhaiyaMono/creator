@@ -7,6 +7,7 @@ export const config = {
   mongoUrl: env.MONGO_URL || 'mongodb://127.0.0.1:27017/creatorapp',
   jwtSecret: env.JWT_SECRET || '',
   otpMode: env.OTP_MODE || 'sms',
+  adminPhone: env.ADMIN_PHONE || '',
   corsOrigins: (env.CORS_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean),
 };
 

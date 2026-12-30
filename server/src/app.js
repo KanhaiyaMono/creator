@@ -1,16 +1,37 @@
 import cors from 'cors';
-import express from 'express';
+import express, { Router } from 'express';
 import helmet from 'helmet';
 import { config } from './config.js';
 import { errorHandler, notFound } from './lib/errors.js';
 import { adminRouter } from './routes/admin.js';
+import { adminAuthRouter } from './routes/adminAuth.js';
 import { authRouter } from './routes/auth.js';
 import { businessRouter } from './routes/business.js';
 import { helpRouter } from './routes/help.js';
 import { meRouter } from './routes/me.js';
 import { tasksRouter } from './routes/tasks.js';
+import { userAuthRouter } from './routes/userAuth.js';
 import { walletRouter } from './routes/wallet.js';
 import { workRouter } from './routes/work.js';
+
+function userApi() {
+  const router = Router();
+  router.use('/auth', userAuthRouter);
+  router.use('/me', meRouter);
+  router.use('/tasks', tasksRouter);
+  router.use('/work', workRouter);
+  router.use('/wallet', walletRouter);
+  router.use('/help', helpRouter);
+  router.use('/business', businessRouter);
+  return router;
+}
+
+function adminApi() {
+  const router = Router();
+  router.use('/auth', adminAuthRouter);
+  router.use(adminRouter);
+  return router;
+}
 
 export function createApp() {
   const app = express();
@@ -21,6 +42,13 @@ export function createApp() {
   app.use(express.json({ limit: '100kb' }));
 
   app.get('/api/health', (req, res) => res.json({ ok: true }));
+  app.get('/api/v1/health', (req, res) => res.json({ ok: true, version: 'v1' }));
+
+  // Version 1: admin team, and users on the mobile app or web app.
+  app.use('/api/v1/user', userApi());
+  app.use('/api/v1/admin', adminApi());
+
+  // Older paths, kept so a running app does not break during the switch.
   app.use('/api/auth', authRouter);
   app.use('/api/me', meRouter);
   app.use('/api/tasks', tasksRouter);

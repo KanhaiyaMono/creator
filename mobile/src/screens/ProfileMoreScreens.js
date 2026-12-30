@@ -1,13 +1,14 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Share, Switch, View, useWindowDimensions } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { coins } from '../format';
 import { useSession } from '../session';
 import SocialIcon from '../SocialIcon';
 import { colors } from '../theme';
 import { BackButton, Body, Button, Chip, ErrorText, Field, Heading, Loading, Title } from '../ui';
-import Heart3D from '../Heart3D';
+import { FillHeart, GoldPortrait } from '../Heart3D';
 
 function Page({ navigation, color, title, subtitle, children, footer }) {
   const insets = useSafeAreaInsets();
@@ -173,64 +174,140 @@ export function NoticesScreen({ navigation }) {
   );
 }
 
+const HEART_BG = '#542d6d';
+const HEART_FULL_BG = '#b02e50';
+const HEART_GOLD = '#f5bb47';
+const HEART_INK = '#271134';
+const HEART_NOTE = 'It takes 10 ads to fill the heart. A full heart gives your profile a gold frame for 7 days. Hearts are not cash.';
+
+function heartCountOf(user) {
+  return Math.max(0, Math.min(100, user.heartCount || (user.heartFull ? 100 : 0)));
+}
+function heartWaiting(user) {
+  return Boolean(user.heartReadyAt && new Date(user.heartReadyAt) > new Date());
+}
+function heartPhase(user) {
+  const count = heartCountOf(user);
+  if (count >= 100) return 'full';
+  if (heartWaiting(user)) return 'wait';
+  return 'tap';
+}
+function clockLeft(iso) {
+  const ms = Math.max(0, new Date(iso) - Date.now());
+  const h = String(Math.floor(ms / 3600000)).padStart(2, '0');
+  const m = String(Math.floor((ms % 3600000) / 60000)).padStart(2, '0');
+  const s = String(Math.floor((ms % 60000) / 1000)).padStart(2, '0');
+  return `${h}:${m}:${s}`;
+}
+
+function HeartTop({ navigation, hearts }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ paddingTop: insets.top + 10, paddingHorizontal: 18, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+      <BackButton onPress={() => navigation.navigate('Tasks')} />
+      <View style={{ backgroundColor: HEART_INK, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 }}>
+        <Body bold style={{ color: colors.white, fontSize: 14 }}>{hearts} hearts</Body>
+      </View>
+    </View>
+  );
+}
+
 export function HeartScreen({ navigation }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { api, user, setUser } = useSession();
-  const heartSize = Math.min(Math.round(width * 0.78), 300);
-  const [phase, setPhase] = useState(user.heartFull ? (user.heartReadyAt && new Date(user.heartReadyAt) > new Date() ? 'wait' : 'full') : 'tap');
-  const [left, setLeft] = useState('');
+  const heartSize = Math.min(Math.round(width * 0.68), 250);
+  const [phase, setPhase] = useState(heartPhase(user));
+  const [left, setLeft] = useState(user.heartReadyAt ? clockLeft(user.heartReadyAt) : '12:00:00');
   const [error, setError] = useState('');
+  const hearts = heartCountOf(user);
+
+  useFocusEffect(useCallback(() => {
+    setPhase((current) => (current === 'ad' ? current : heartPhase(user)));
+  }, [user]));
 
   useEffect(() => {
     if (phase !== 'wait' || !user.heartReadyAt) return undefined;
     const tick = () => {
-      const ms = Math.max(0, new Date(user.heartReadyAt) - Date.now());
-      if (ms === 0) setPhase('full');
-      const h = Math.floor(ms / 3600000);
-      const m = Math.floor((ms % 3600000) / 60000);
-      setLeft(`${h}h ${m}m`);
+      if (!heartWaiting(user)) setPhase(heartPhase(user));
+      setLeft(clockLeft(user.heartReadyAt));
     };
     tick();
-    const t = setInterval(tick, 30000);
+    const t = setInterval(tick, 1000);
     return () => clearInterval(t);
-  }, [phase, user.heartReadyAt]);
+  }, [phase, user]);
 
   async function start() {
+    setError('');
     try {
       setUser((await api('POST', '/me/heart/start', {})).user);
       setPhase('ad');
     } catch (err) { setError(err.message); }
   }
   async function finishAd() {
+    setError('');
     try {
       const { user: saved } = await api('POST', '/me/heart/finish', {});
       setUser(saved);
-      setPhase('wait');
+      setPhase(heartPhase(saved));
     } catch (err) { setError(err.message); }
   }
 
-  const copy = {
-    tap: ['Tap the heart', 'Watch a short ad to fill the heart.'],
-    ad: ['Ad playing', 'Stay on this screen until the ad ends.'],
-    wait: ['Heart filled', `Come back in ${left || '12 hours'}.`],
-    full: ['Heart is full', 'Tap again to start the next fill.'],
-  }[phase];
+  if (phase === 'full') {
+    return (
+      <View style={{ flex: 1, backgroundColor: HEART_FULL_BG }}>
+        <StatusBar style="light" />
+        <HeartTop navigation={navigation} hearts={hearts || 100} />
+        <View style={{ flex: 1, alignItems: 'center', paddingHorizontal: 28, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 8) }}>
+          <GoldPortrait size={168} />
+          <View style={{ marginTop: -18, backgroundColor: HEART_INK, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 6 }}>
+            <Body bold style={{ color: colors.white }}>Full heart</Body>
+          </View>
+          <Title style={{ color: colors.white, textAlign: 'center', fontSize: 32, lineHeight: 38, marginTop: 18 }}>You filled your heart!</Title>
+          <Body style={{ color: colors.white, textAlign: 'center', marginTop: 10 }}>Your profile now has a gold frame for 7 days. Your heart starts again from empty after your next ad.</Body>
+          {error ? <ErrorText style={{ marginTop: 10 }}>{error}</ErrorText> : null}
+          <View style={{ flex: 1 }} />
+          <View style={{ alignSelf: 'stretch', paddingBottom: 18 }}>
+            <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Profile')} style={{ minHeight: 56, borderRadius: 16, backgroundColor: HEART_GOLD, alignItems: 'center', justifyContent: 'center' }}>
+              <Body bold style={{ fontSize: 20 }}>See my profile</Body>
+            </Pressable>
+          </View>
+        </View>
+      </View>
+    );
+  }
 
+  const waiting = phase === 'wait';
+  const ad = phase === 'ad';
   return (
-    <View style={{ flex: 1, backgroundColor: colors.white }}>
-      <View style={{ backgroundColor: colors.pink, paddingHorizontal: 20, paddingTop: insets.top + 16, paddingBottom: 20, gap: 8 }}>
-        <Title style={{ color: colors.white }}>{copy[0]}</Title>
-        <Body style={{ color: colors.white }}>{copy[1]}</Body>
-      </View>
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 }}>
-        <Heart3D size={heartSize} filled={phase === 'full' || phase === 'wait' || phase === 'ad'} />
-        {error ? <ErrorText>{error}</ErrorText> : null}
-      </View>
-      <View style={{ paddingHorizontal: 20, paddingBottom: 40 }}>
-        {phase === 'tap' || phase === 'full' ? <Button title="Tap the heart" tone="marigold" onPress={start} /> :
-          phase === 'ad' ? <Button title="Ad finished" onPress={finishAd} /> :
-          <Button title="Back to tasks" onPress={() => navigation.navigate('Tasks')} />}
+    <View style={{ flex: 1, backgroundColor: HEART_BG }}>
+      <StatusBar style="light" />
+      <HeartTop navigation={navigation} hearts={hearts} />
+      <View style={{ flex: 1, alignItems: 'center', paddingHorizontal: 24, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 8) }}>
+        <Title style={{ color: colors.white, textAlign: 'center', fontSize: 30, lineHeight: 36 }}>
+          {ad ? 'Ad playing' : waiting ? 'You got 10 hearts!' : 'Tap to fill your heart'}
+        </Title>
+        <Body style={{ color: colors.white, textAlign: 'center', marginTop: 4 }}>
+          {ad ? 'Stay on this screen until the ad ends.' : waiting ? 'Your heart is a little fuller now' : 'Watch one 30-second ad each time'}
+        </Body>
+        <View style={{ marginTop: 8 }}>
+          <FillHeart size={heartSize} percent={hearts} caption={waiting ? 'come back later' : 'tap me'} />
+        </View>
+        {waiting ? (
+          <View style={{ marginTop: 4, backgroundColor: HEART_INK, borderRadius: 18, paddingVertical: 12, paddingHorizontal: 28, alignSelf: 'stretch', alignItems: 'center' }}>
+            <Body style={{ color: colors.white, fontSize: 14 }}>Next tap in</Body>
+            <Title style={{ color: colors.white, fontSize: 32, lineHeight: 38 }}>{left}</Title>
+          </View>
+        ) : (
+          <View style={{ marginTop: 4, alignSelf: 'stretch' }}>
+            <Pressable accessibilityRole="button" onPress={ad ? finishAd : start} style={{ minHeight: 56, borderRadius: 16, backgroundColor: HEART_GOLD, alignItems: 'center', justifyContent: 'center' }}>
+              <Body bold style={{ fontSize: 20 }}>{ad ? 'Ad finished' : 'Watch ad, get 10 hearts'}</Body>
+            </Pressable>
+          </View>
+        )}
+        {error ? <ErrorText style={{ marginTop: 10 }}>{error}</ErrorText> : null}
+        <View style={{ flex: 1 }} />
+        <Body style={{ color: colors.white, textAlign: 'center', marginBottom: 28, fontSize: 15, lineHeight: 21 }}>{HEART_NOTE}</Body>
       </View>
     </View>
   );

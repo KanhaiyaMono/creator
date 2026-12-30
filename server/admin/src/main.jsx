@@ -47,9 +47,15 @@ function Login({ onDone }) {
     setBusy(true);
     setError('');
     try {
-      if (!sent) setSent(await call('POST', '/auth/otp', { phone }));
-      else {
-        const { token, user } = await call('POST', '/auth/verify', { phone, code });
+      if (!sent) {
+        try {
+          setSent(await call('POST', '/auth/login', { phone }));
+        } catch (err) {
+          if (err.code !== 'NO_ACCOUNT') throw err;
+          setSent(await call('POST', '/auth/signup', { phone }));
+        }
+      } else {
+        const { token, user } = await call('POST', '/auth/verify', { phone, code, intent: sent.intent || 'login' });
         if (user.role !== 'admin') throw new Error('This number is not on the admin team');
         setToken(token);
         onDone();
@@ -91,7 +97,7 @@ const Field = ({ id, label, error, ...input }) => (
 function Overview({ go }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
-  useEffect(() => { call('GET', '/admin/overview').then(setData).catch((e) => setError(e.message)); }, []);
+  useEffect(() => { call('GET', '/overview').then(setData).catch((e) => setError(e.message)); }, []);
   if (error) return <p className="error">{error}</p>;
   if (!data) return <p>Loading</p>;
   const date = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' });
@@ -134,7 +140,7 @@ function Proofs() {
   const [current, setCurrent] = useState(null);
   const [checks, setChecks] = useState([false, false, false, false]);
   const [error, setError] = useState('');
-  const load = () => call('GET', '/admin/proofs').then((r) => {
+  const load = () => call('GET', '/proofs').then((r) => {
     setProofs(r.proofs);
     setCurrent((c) => r.proofs.find((p) => p.id === c?.id) || r.proofs[0] || null);
     setChecks([false, false, false, false]);
@@ -144,13 +150,13 @@ function Proofs() {
 
   async function approve() {
     try {
-      await call('POST', `/admin/proofs/${current.id}/approve`);
+      await call('POST', `/proofs/${current.id}/approve`);
       await load();
     } catch (e) { setError(e.message); }
   }
   async function sendBack(reason) {
     try {
-      await call('POST', `/admin/proofs/${current.id}/send-back`, { reason });
+      await call('POST', `/proofs/${current.id}/send-back`, { reason });
       await load();
     } catch (e) { setError(e.message); }
   }
@@ -214,11 +220,11 @@ function ChaiArt() {
 function OwnerTasks() {
   const [tasks, setTasks] = useState(null);
   const [error, setError] = useState('');
-  const load = () => call('GET', '/admin/owner-tasks').then((r) => setTasks(r.tasks)).catch((e) => setError(e.message));
+  const load = () => call('GET', '/owner-tasks').then((r) => setTasks(r.tasks)).catch((e) => setError(e.message));
   useEffect(() => { load(); }, []);
   async function act(id, action) {
     try {
-      await call('POST', `/admin/owner-tasks/${id}/${action}`);
+      await call('POST', `/owner-tasks/${id}/${action}`);
       await load();
     } catch (e) { setError(e.message); }
   }
@@ -254,7 +260,7 @@ function OwnerTasks() {
 function Tasks({ go }) {
   const [tasks, setTasks] = useState(null);
   const [error, setError] = useState('');
-  const load = () => call('GET', '/admin/tasks').then((r) => setTasks(r.tasks)).catch((e) => setError(e.message));
+  const load = () => call('GET', '/tasks').then((r) => setTasks(r.tasks)).catch((e) => setError(e.message));
   useEffect(() => { load(); }, []);
   const live = (tasks || []).filter((t) => t.status === 'live' && new Date(t.endsAt) >= new Date());
   const taken = live.reduce((n, t) => n + t.slotsTaken, 0);
@@ -311,7 +317,7 @@ function CreateTask({ onCreated }) {
     setBusy(true);
     setError({});
     try {
-      const { task } = await call('POST', '/admin/tasks', { ...form, rewardRupees: Number(form.rewardRupees), slots: Number(form.slots) });
+      const { task } = await call('POST', '/tasks', { ...form, rewardRupees: Number(form.rewardRupees), slots: Number(form.slots) });
       setForm(EMPTY);
       onCreated(task);
     } catch (err) {
@@ -382,21 +388,21 @@ function Payouts() {
   const [payouts, setPayouts] = useState(null);
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
-  const load = () => call('GET', '/admin/payouts').then((r) => setPayouts(r.payouts)).catch((e) => setError(e.message));
+  const load = () => call('GET', '/payouts').then((r) => setPayouts(r.payouts)).catch((e) => setError(e.message));
   useEffect(() => { load(); }, []);
   const ready = (payouts || []).filter((p) => p.status === 'ready');
   const held = (payouts || []).filter((p) => p.status === 'held' || p.status === 'asked');
   const readyTotal = ready.reduce((n, p) => n + p.amountPaise, 0);
   async function pay() {
     try {
-      const r = await call('POST', '/admin/payouts/pay-ready');
+      const r = await call('POST', '/payouts/pay-ready');
       setNote(`Paid ${r.paid} users`);
       await load();
     } catch (e) { setError(e.message); }
   }
   async function ask(id) {
     try {
-      await call('POST', `/admin/payouts/${id}/ask`);
+      await call('POST', `/payouts/${id}/ask`);
       await load();
     } catch (e) { setError(e.message); }
   }
@@ -428,7 +434,7 @@ function Criteria() {
   const [criteria, setCriteria] = useState(null);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
-  useEffect(() => { call('GET', '/admin/criteria').then((r) => setCriteria(r.criteria)).catch((e) => setError(e.message)); }, []);
+  useEffect(() => { call('GET', '/criteria').then((r) => setCriteria(r.criteria)).catch((e) => setError(e.message)); }, []);
   const apps = useMemo(() => criteria ? Object.entries(criteria.apps) : [], [criteria]);
   function setApp(name, key, value) {
     setSaved(false);
@@ -436,7 +442,7 @@ function Criteria() {
   }
   async function save() {
     try {
-      const r = await call('PUT', '/admin/criteria', {
+      const r = await call('PUT', '/criteria', {
         apps: criteria.apps,
         holdSuddenJump: criteria.holdSuddenJump,
         recheckMonthly: criteria.recheckMonthly,
@@ -486,11 +492,11 @@ function Users() {
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState('all');
   const [error, setError] = useState('');
-  const load = () => call('GET', '/admin/users').then((r) => setUsers(r.users)).catch((e) => setError(e.message));
+  const load = () => call('GET', '/users').then((r) => setUsers(r.users)).catch((e) => setError(e.message));
   useEffect(() => { load(); }, []);
   async function toggle(u) {
     try {
-      const { user } = await call('PATCH', `/admin/users/${u.id}`, { status: u.status === 'active' ? 'paused' : 'active' });
+      const { user } = await call('PATCH', `/users/${u.id}`, { status: u.status === 'active' ? 'paused' : 'active' });
       setUsers((all) => all.map((x) => (x.id === user.id ? user : x)));
     } catch (e) { setError(e.message); }
   }
@@ -530,14 +536,14 @@ function Help() {
   const [current, setCurrent] = useState(null);
   const [reply, setReply] = useState('');
   const [error, setError] = useState('');
-  const load = () => call('GET', '/admin/help').then((r) => {
+  const load = () => call('GET', '/help').then((r) => {
     setRequests(r.requests);
     setCurrent((c) => r.requests.find((x) => x.id === c?.id) || r.requests.find((x) => x.status === 'waiting') || r.requests[0] || null);
   }).catch((e) => setError(e.message));
   useEffect(() => { load(); }, []);
   async function send() {
     try {
-      await call('POST', `/admin/help/${current.id}/reply`, { reply });
+      await call('POST', `/help/${current.id}/reply`, { reply });
       setReply('');
       await load();
     } catch (e) { setError(e.message); }
@@ -576,7 +582,7 @@ function Help() {
 function Admin({ onLogOut }) {
   const [page, setPage] = useState('overview');
   const fail = useCallback((err) => (['LOGIN_NEEDED', 'ADMIN_ONLY', 'ACCOUNT_PAUSED'].includes(err.code) ? onLogOut() : null), [onLogOut]);
-  useEffect(() => { call('GET', '/admin/overview').catch(fail); }, [fail]);
+  useEffect(() => { call('GET', '/overview').catch(fail); }, [fail]);
   return (
     <div className="shell">
       <aside>

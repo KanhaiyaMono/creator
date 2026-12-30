@@ -9,7 +9,7 @@ import { colors, fonts } from '../theme';
 import { BackButton, Body, Button, ErrorText, Title } from '../ui';
 
 export default function OtpScreen({ navigation, route }) {
-  const { phone } = route.params;
+  const { phone, intent = 'login' } = route.params;
   const insets = useSafeAreaInsets();
   const { logIn } = useSession();
   const [code, setCode] = useState('');
@@ -28,7 +28,7 @@ export default function OtpScreen({ navigation, route }) {
     setBusy(true);
     setError('');
     try {
-      await logIn(await request('POST', '/auth/verify', { body: { phone, code } }));
+      await logIn(await request('POST', '/auth/verify', { body: { phone, code, intent } }));
     } catch (err) {
       setError(err.message);
       setBusy(false);
@@ -38,7 +38,7 @@ export default function OtpScreen({ navigation, route }) {
   async function resend() {
     setError('');
     try {
-      const r = await request('POST', '/auth/otp', { body: { phone } });
+      const r = await request('POST', intent === 'signup' ? '/auth/signup' : '/auth/login', { body: { phone } });
       setTestCode(r.testCode);
       setCode('');
       setWait(30);

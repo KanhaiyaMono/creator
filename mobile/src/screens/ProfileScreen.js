@@ -17,13 +17,13 @@ export default function ProfileScreen({ navigation }) {
     ['Invite friends', 'Get 50 coins for each friend', 'Invite'],
     ['Help', 'Ask us or report a task', 'Help'],
     ['Notifications', 'Approvals, payments and new tasks', 'Notices'],
-    ['Heart', user.heartFull ? 'See the heart wait' : 'Tap the heart', 'Heart'],
+    ['Heart', user.heartFull || (user.heartCount || 0) >= 100 ? 'Heart is full' : user.heartReadyAt && new Date(user.heartReadyAt) > new Date() ? 'See the heart wait' : 'Tap the heart', 'Heart'],
     ['Settings', 'Language, alerts and privacy', 'Settings'],
   ];
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.white }}>
-      <View style={{ backgroundColor: colors.marigold, padding: 20, paddingTop: insets.top + 24, gap: 4 }}>
+      <View style={{ backgroundColor: colors.marigold, padding: 20, paddingTop: insets.top + 24, gap: 4, borderWidth: (user.heartFullUntil && new Date(user.heartFullUntil) > new Date()) || user.heartFull || (user.heartCount || 0) >= 100 ? 6 : 0, borderColor: '#e0b000' }}>
         <Title>{user.name}</Title>
         <Body>+91 {user.phone} · Verified</Body>
         <Body>{user.approvedCount || 0} tasks completed</Body>
