@@ -267,12 +267,18 @@ function Tasks({ go }) {
   const slots = live.reduce((n, t) => n + t.slots, 0);
   const takenPay = live.reduce((n, t) => n + t.slotsTaken * t.rewardPaise, 0);
   const allPay = live.reduce((n, t) => n + t.slots * t.rewardPaise, 0);
+  async function setStatus(task, status) {
+    try {
+      const { task: saved } = await call('PATCH', `/tasks/${task.id}`, { status });
+      setTasks((all) => all.map((t) => (t.id === saved.id ? saved : t)));
+    } catch (e) { setError(e.message); }
+  }
   if (error) return <p className="error">{error}</p>;
   if (!tasks) return <p>Loading</p>;
   return (
     <>
       <div className="headrow">
-        <div><h1>Live tasks</h1><p className="sub">Open spots close on their own when a task is full.</p></div>
+        <div><h1>Tasks</h1><p className="sub">Pause a task to hide it from users. Open spots close on their own when a task is full.</p></div>
         <button onClick={() => go('create')}>Create task</button>
       </div>
       <div className="banner">
@@ -282,16 +288,18 @@ function Tasks({ go }) {
       </div>
       <div className="scroll">
         <table>
-          <thead><tr><th>Task</th><th>Brand</th><th>Type</th><th>Reward</th><th>Places taken</th><th>Last day</th></tr></thead>
+          <thead><tr><th>Task</th><th>Brand</th><th>Type</th><th>Reward</th><th>Places taken</th><th>Last day</th><th>Status</th><th>Action</th></tr></thead>
           <tbody>
-            {live.map((t) => (
+            {tasks.map((t) => (
               <tr key={t.id}>
                 <th>{t.title}</th>
                 <td>{t.brand}</td>
-                <td>{TYPE_LABEL[t.type]}</td>
+                <td>{TYPE_LABEL[t.type] || t.type}</td>
                 <td>{paise(t.rewardPaise)}</td>
                 <td><span className="bar"><i style={{ width: `${Math.min(100, (t.slotsTaken / t.slots) * 100)}%` }} /></span> {t.slotsTaken} of {t.slots}</td>
                 <td>{day(t.endsAt)}</td>
+                <td><span className={t.status === 'live' ? 'pill' : 'pill badpill'}>{t.status === 'live' ? 'Live' : 'Paused'}</span></td>
+                <td><button className={t.status === 'live' ? 'small' : 'small ok'} onClick={() => setStatus(t, t.status === 'live' ? 'paused' : 'live')}>{t.status === 'live' ? 'Pause' : 'Resume'}</button></td>
               </tr>
             ))}
           </tbody>
@@ -581,7 +589,7 @@ function Help() {
 
 function Admin({ onLogOut }) {
   const [page, setPage] = useState('overview');
-  const fail = useCallback((err) => (['LOGIN_NEEDED', 'ADMIN_ONLY', 'ACCOUNT_PAUSED'].includes(err.code) ? onLogOut() : null), [onLogOut]);
+  const fail = useCallback((err) => (['LOGIN_NEEDED', 'ADMIN_ONLY', 'USER_ONLY', 'ACCOUNT_PAUSED'].includes(err.code) ? onLogOut() : null), [onLogOut]);
   useEffect(() => { call('GET', '/overview').catch(fail); }, [fail]);
   return (
     <div className="shell">

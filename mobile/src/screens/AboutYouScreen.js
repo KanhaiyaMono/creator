@@ -18,6 +18,7 @@ export default function AboutYouScreen({ navigation, route }) {
   const [dob, setDob] = useState(fromServerDate(user.dob));
   const [city, setCity] = useState(user.city || '');
   const [topics, setTopics] = useState(user.topics);
+  const [invite, setInvite] = useState('');
   const [error, setError] = useState({});
   const [busy, setBusy] = useState(false);
 
@@ -28,7 +29,11 @@ export default function AboutYouScreen({ navigation, route }) {
     setError({});
     try {
       const { user: saved } = await api('PUT', '/me', { name, dob: date, city, topics });
-      setUser(saved);
+      let next = saved;
+      if (!editing && invite.trim()) {
+        next = (await api('POST', '/me/invite', { code: invite.trim() })).user;
+      }
+      setUser(next);
       if (editing) navigation.goBack();
     } catch (err) {
       setError({ field: err.field, message: err.message });
@@ -60,6 +65,7 @@ export default function AboutYouScreen({ navigation, route }) {
               ))}
             </View>
           </View>
+          {!editing ? <Field label="Invite code, if you have one" value={invite} onChangeText={setInvite} autoCapitalize="characters" maxLength={12} /> : null}
           {error.message && !known ? <ErrorText>{error.message}</ErrorText> : null}
         </View>
         <View style={{ padding: 20, paddingBottom: Math.max(insets.bottom, 20) }}>

@@ -20,7 +20,7 @@ export default function TasksScreen({ navigation }) {
   const [filter, setFilter] = useState('all');
   const [tasks, setTasks] = useState(null);
   const [readyPaise, setReadyPaise] = useState(0);
-  const [hideEarn, setHideEarn] = useState(false);
+  const [hideEarn, setHideEarn] = useState(true);
   const [error, setError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const latest = useRef(0);
@@ -64,12 +64,14 @@ export default function TasksScreen({ navigation }) {
         <View style={{ paddingHorizontal: 20, gap: 4 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
             <Title style={{ flex: 1, fontSize: 30, lineHeight: 36 }}>Hi {user.name.split(' ')[0]}</Title>
-            <View style={{ backgroundColor: colors.white, borderRadius: 20, paddingLeft: 8, paddingRight: 4, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Open wallet" onPress={() => navigation.navigate('Wallet')} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <WalletMark />
-                <Title style={{ fontSize: 16, lineHeight: 20 }}>{hideEarn ? '••••' : coins(readyPaise)}</Title>
+            <View style={{ height: 40, backgroundColor: colors.white, borderRadius: 20, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Open wallet" onPress={() => navigation.navigate('Wallet')} style={{ height: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                <View style={{ width: 18, height: 18, alignItems: 'center', justifyContent: 'center' }}>
+                  <WalletMark />
+                </View>
+                <Text style={{ fontFamily: fonts.title, fontSize: 16, lineHeight: 18, color: colors.plum, textAlign: 'center', includeFontPadding: false, textAlignVertical: 'center', transform: [{ translateY: 3 }] }}>{hideEarn ? '••••' : coins(readyPaise)}</Text>
               </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel={hideEarn ? 'Show earn amount' : 'Hide earn amount'} onPress={toggleEarn} style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' }}>
+              <Pressable accessibilityRole="button" accessibilityLabel={hideEarn ? 'Show earn amount' : 'Hide earn amount'} hitSlop={8} onPress={toggleEarn} style={{ width: 20, height: 40, alignItems: 'center', justifyContent: 'center' }}>
                 <EyeIcon hidden={hideEarn} />
               </Pressable>
             </View>

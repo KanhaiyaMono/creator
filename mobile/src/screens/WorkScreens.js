@@ -230,7 +230,14 @@ function Step({ done, current, title, note, last }) {
 
 export function InReviewScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
-  const work = route.params.work || {};
+  const { api } = useSession();
+  const [work, setWork] = useState(route.params.work || {});
+  useEffect(() => {
+    if (!route.params.work?.id) return undefined;
+    let alive = true;
+    api('GET', `/work/${route.params.work.id}`).then((r) => { if (alive) setWork(r.work); }).catch(() => {});
+    return () => { alive = false; };
+  }, [api, route.params.work?.id]);
   const paid = work.status === 'approved';
   const pending = coins(work.rewardPaise || 0);
   const sentNote = work.sentAt && shortDate(work.sentAt) !== shortDate(new Date().toISOString()) ? shortDate(work.sentAt) : 'Today';

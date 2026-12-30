@@ -22,7 +22,7 @@ export function SessionProvider({ children }) {
       setSession({ status: 'in', token, user });
     } catch (err) {
       // Stay logged in when only the internet is missing.
-      if (err.code === 'LOGIN_NEEDED') return logOut();
+      if (err.code === 'LOGIN_NEEDED' || err.code === 'USER_ONLY' || err.code === 'ACCOUNT_PAUSED') return logOut();
       setSession({ status: 'error', token: null, user: null, message: err.message });
     }
   }, [logOut]);
@@ -45,7 +45,7 @@ export function SessionProvider({ children }) {
       try {
         return await request(method, path, { body, token });
       } catch (err) {
-        if (err.code === 'LOGIN_NEEDED') await logOut();
+        if (err.code === 'LOGIN_NEEDED' || err.code === 'USER_ONLY' || err.code === 'ACCOUNT_PAUSED') await logOut();
         throw err;
       }
     },

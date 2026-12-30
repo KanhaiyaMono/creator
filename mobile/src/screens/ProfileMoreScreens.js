@@ -71,9 +71,25 @@ export function HelpScreen({ navigation }) {
 }
 
 export function InviteScreen({ navigation }) {
-  const { api } = useSession();
+  const { api, user, setUser } = useSession();
   const [info, setInfo] = useState(null);
+  const [code, setCode] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
   useEffect(() => { api('GET', '/me/invite').then(setInfo).catch(() => {}); }, [api]);
+  async function apply() {
+    setBusy(true);
+    setError('');
+    try {
+      setUser((await api('POST', '/me/invite', { code })).user);
+      setInfo(await api('GET', '/me/invite'));
+      setCode('');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
   if (!info) return <Loading />;
   return (
     <Page navigation={navigation} color={colors.marigold} title="Invite a friend, get 50 coins" subtitle="Added once your friend's first task is approved. Joining is free for them." footer={<Button title="Share invite link" onPress={() => Share.share({ message: `Join me on Creator tasks. Use code ${info.code}.` })} />}>
@@ -86,6 +102,15 @@ export function InviteScreen({ navigation }) {
         <Stat n={info.finished} label="finished a task" />
         <Stat n={coins(info.earnedPaise)} label="you earned" />
       </View>
+      {!user.invitedBy ? (
+        <>
+          <Field label="Have a friend's invite code?" value={code} onChangeText={setCode} autoCapitalize="characters" maxLength={12} />
+          {error ? <ErrorText>{error}</ErrorText> : null}
+          <Button title="Save invite code" busy={busy} disabled={code.trim().length < 4} onPress={apply} />
+        </>
+      ) : (
+        <Body muted>An invite is already saved on this account.</Body>
+      )}
     </Page>
   );
 }

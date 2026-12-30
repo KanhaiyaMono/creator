@@ -69,6 +69,7 @@ export const publicUser = (u) => {
     approvedCount: u.approvedCount || 0,
     rejectedCount: u.rejectedCount || 0,
     inviteCode: u.inviteCode || '',
+    invitedBy: Boolean(u.invitedBy),
     inviteJoined: u.inviteJoined || 0,
     inviteFinished: u.inviteFinished || 0,
     inviteEarnedPaise: u.inviteEarnedPaise || 0,

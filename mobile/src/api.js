@@ -3,7 +3,8 @@ import Constants from 'expo-constants';
 // In development the phone talks to the computer that runs Expo, on port 4000.
 // For the real app, set EXPO_PUBLIC_API_URL, for example https://api.yourapp.in/api/v1/user
 function findServer() {
-  if (process.env.EXPO_PUBLIC_API_URL) return process.env.EXPO_PUBLIC_API_URL.replace(/\/$/, '');
+  const fromEnv = process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, '');
+  if (fromEnv) return fromEnv.endsWith('/api') ? `${fromEnv}/v1/user` : fromEnv;
   const host = Constants.expoConfig?.hostUri?.split(':')[0] || 'localhost';
   return `http://${host}:4000/api/v1/user`;
 }
