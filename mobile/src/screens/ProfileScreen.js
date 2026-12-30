@@ -1,3 +1,5 @@
+import { useFocusEffect } from '@react-navigation/native';
+import { useCallback } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSession } from '../session';
@@ -5,11 +7,12 @@ import SocialIcon from '../SocialIcon';
 import { colors } from '../theme';
 import { Body, Heading, Title } from '../ui';
 
-const APPS = ['Instagram', 'WhatsApp', 'Facebook', 'Snapchat'];
+const APPS = ['Instagram', 'WhatsApp', 'Facebook', 'Snapchat', 'YouTube'];
 
 export default function ProfileScreen({ navigation }) {
   const insets = useSafeAreaInsets();
-  const { user, logOut } = useSession();
+  const { api, user, setUser, logOut } = useSession();
+  useFocusEffect(useCallback(() => { api('GET', '/me').then((r) => setUser(r.user)).catch(() => {}); }, [api, setUser]));
   const connected = user.connectedApps || [];
   const rows = [
     ['My level', `${user.level}, ${Math.max(0, (user.level === 'Silver' ? 25 : user.level === 'Gold' ? 50 : user.level === 'Star' ? 0 : 10) - (user.approvedCount || 0))} tasks to the next level`, 'Level'],
@@ -33,17 +36,17 @@ export default function ProfileScreen({ navigation }) {
           <Heading>Connected apps</Heading>
           <Pressable onPress={() => navigation.navigate('FindApps')}><Body bold style={{ color: colors.pink }}>Manage</Body></Pressable>
         </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginBottom: 8, rowGap: 12 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: '2.6%', marginBottom: 8, rowGap: 12 }}>
           {APPS.map((name) => (
-            <View key={name} style={{ alignItems: 'center', gap: 4, width: '23%' }}>
+            <Pressable key={name} accessibilityRole="button" onPress={() => navigation.navigate('FindApps', { add: name })} style={{ alignItems: 'center', gap: 4, width: '23%' }}>
               <SocialIcon name={name} />
               <Body style={{ fontSize: 13 }}>{name}</Body>
               <Body muted style={{ fontSize: 12 }}>{connected.includes(name) ? 'Connected' : 'Not yet'}</Body>
-            </View>
+            </Pressable>
           ))}
         </View>
         {rows.map(([label, note, screen]) => (
-          <Pressable key={label} onPress={() => navigation.navigate(screen)} style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.line, flexDirection: 'row', alignItems: 'center' }}>
+          <Pressable key={label} onPress={() => navigation.navigate(screen, screen === 'VerifyPay' ? { fromProfile: true } : undefined)} style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.line, flexDirection: 'row', alignItems: 'center' }}>
             <View style={{ flex: 1 }}>
               <Body bold>{label}</Body>
               <Body muted style={{ fontSize: 15 }}>{note}</Body>

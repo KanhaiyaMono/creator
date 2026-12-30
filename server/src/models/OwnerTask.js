@@ -14,7 +14,11 @@ const ownerTaskSchema = new mongoose.Schema(
     approvedCount: { type: Number, default: 0 },
     views: { type: Number, default: 0 },
     allowed: { type: Boolean, default: true },
-    status: { type: String, enum: ['pending', 'approved', 'sent_back'], default: 'pending' },
+    status: { type: String, enum: ['pending', 'approved', 'sent_back', 'ended'], default: 'pending' },
+    task: { type: mongoose.Schema.Types.ObjectId, ref: 'Task' },
+    endsAt: Date,
+    refundedPaise: { type: Number, default: 0 },
+    mediaUrl: { type: String, default: '' },
   },
   { timestamps: true },
 );
@@ -23,6 +27,7 @@ export const OwnerTask = mongoose.model('OwnerTask', ownerTaskSchema);
 
 export const publicOwnerTask = (t) => ({
   id: t.id,
+  mediaUrl: t.mediaUrl || '',
   title: t.title,
   ownerName: t.ownerName,
   platformLabel: t.platformLabel,
@@ -35,5 +40,8 @@ export const publicOwnerTask = (t) => ({
   views: t.views || 0,
   allowed: t.allowed,
   status: t.status,
+  endsAt: t.endsAt || null,
+  refundedPaise: t.refundedPaise || 0,
+  canEnd: Boolean(t.task) && t.status === 'approved',
   createdAt: t.createdAt,
 });

@@ -642,7 +642,7 @@
   dependencies:
     node-forge "^1.4.0"
 
-"@expo/config-plugins@~58.0.15":
+"@expo/config-plugins@^58.0.15", "@expo/config-plugins@~58.0.15":
   version "58.0.15"
   resolved "https://registry.npmjs.org/@expo/config-plugins/-/config-plugins-58.0.15.tgz"
   integrity sha512-la0F9EAxsew/JssBVYqZyryYkBNHl7V40NBlOrL8oKFVTN6KnF5vlcY46Rg9jZyXWk+fc423hI1xJFN9nZpKwg==
@@ -1961,6 +1961,11 @@ expo-asset@~58.0.21:
     "@expo/image-utils" "^0.12.7"
     expo-constants "~58.0.16"
 
+expo-clipboard@~58.0.4:
+  version "58.0.4"
+  resolved "https://registry.yarnpkg.com/expo-clipboard/-/expo-clipboard-58.0.4.tgz#0e26322b86bd66bac3bc2556c0d54a5259cff46a"
+  integrity sha512-b2eEJMwdWXLTrmrkg/otsmL2OV6s9D90tytSNBsY87UswrWf6JwxcB2OaWegyUWD9XnvtBVNeVK7lej0zZh+5A==
+
 expo-constants@~58.0.16:
   version "58.0.16"
   resolved "https://registry.npmjs.org/expo-constants/-/expo-constants-58.0.16.tgz"
@@ -1979,10 +1984,32 @@ expo-font@~58.0.12:
   resolved "https://registry.npmjs.org/expo-font/-/expo-font-58.0.12.tgz"
   integrity sha512-5m8TJrQ27DT1815P066HBtcHINgD8yuIqH4ca2ZyYwCsPa4QZ8UzOBDtrHnAMWMAlAgol+PGVj9aKeoYov70JA==
 
+expo-image-loader@~58.0.3:
+  version "58.0.3"
+  resolved "https://registry.yarnpkg.com/expo-image-loader/-/expo-image-loader-58.0.3.tgz#a67add1a5a6545429ebefb3a5dc76c185964ad1a"
+  integrity sha512-zlHudxC8OObyqCHmvdxJqURI7886KJ0cUJyn7R/a8FOD9fP837xKDN+u4SIt7XsSSVPNXzMd4Y7mN0pmup8NGA==
+
+expo-image-picker@~58.0.10:
+  version "58.0.10"
+  resolved "https://registry.yarnpkg.com/expo-image-picker/-/expo-image-picker-58.0.10.tgz#060fb7abef9d322439666e5c590684d77ed7677c"
+  integrity sha512-yqQC9UYMWSUxk6U0jaS1vE1w+b9Ru0FJmQ3KjUf9Q9oVg5xBxmg8+Ts+usazMAuPoskNIXJ++VZ+uK6br9yUGQ==
+  dependencies:
+    expo-image-loader "~58.0.3"
+
 expo-keep-awake@~58.0.4:
   version "58.0.4"
   resolved "https://registry.npmjs.org/expo-keep-awake/-/expo-keep-awake-58.0.4.tgz"
   integrity sha512-zXJJRBwMpWl2Q2Aj9rksMe1ncz6aphOPqYnG3rTkCFALZiM22xQCqpQqBloDcQ6g4RdGTy++lRnsDX7MWpK1qw==
+
+expo-mail-composer@~58.0.4:
+  version "58.0.4"
+  resolved "https://registry.yarnpkg.com/expo-mail-composer/-/expo-mail-composer-58.0.4.tgz#76f39dad327b77b93fbcfe1cce88e4aa47cd89dd"
+  integrity sha512-zR1CMazjlycBlXFM2qKxHtv0wF68a1p6q/vYhwf5zY6HvmGqCfiLODUki/GgRYnwTiGvdjUERRtrdkxp5LzIsg==
+
+expo-media-library@~58.0.15:
+  version "58.0.15"
+  resolved "https://registry.yarnpkg.com/expo-media-library/-/expo-media-library-58.0.15.tgz#05badf97452de5e921264bde3f1702832056ed00"
+  integrity sha512-1EA1HFG+NhM0cAkZTuPXpgf1m4kBAJ7h36n2XvOAqKiC9k4Y9l9zUcNUPhAcDteWiHQQDALmUgfJKfYBoxZplw==
 
 expo-modules-autolinking@~58.1.1:
   version "58.1.1"
@@ -2027,6 +2054,11 @@ expo-modules-macros@0.33.0:
     "@expo/modules-macros-win32-arm64" "0.33.0"
     "@expo/modules-macros-win32-x64" "0.33.0"
 
+expo-print@~58.0.9:
+  version "58.0.9"
+  resolved "https://registry.yarnpkg.com/expo-print/-/expo-print-58.0.9.tgz#d4faeff3094714c0fc0364c1ef6586cffbf27594"
+  integrity sha512-LkjyzbbpTd9oaxZOIx7pIiZtPRZgp1FOG1B1akTs0i+2HfT5UNyVFNKgsfQKa/7Xo+Ec9+Pr73SLwRbYEtBL9Q==
+
 expo-secure-store@~58.0.4:
   version "58.0.4"
   resolved "https://registry.npmjs.org/expo-secure-store/-/expo-secure-store-58.0.4.tgz"
@@ -2037,10 +2069,24 @@ expo-server@^58.1.2:
   resolved "https://registry.npmjs.org/expo-server/-/expo-server-58.1.2.tgz"
   integrity sha512-scpiqNAaRtWYfLIgRPECPg5qsclbLZrdGyVCZH7yFZPZBA1jEwxswyOqo6cNUlr0kfjL/4RpENldrvxYqvrJIg==
 
+expo-sharing@~58.0.25:
+  version "58.0.25"
+  resolved "https://registry.yarnpkg.com/expo-sharing/-/expo-sharing-58.0.25.tgz#ee442e4f8b352ed48605b85e0a314eb7cae2a590"
+  integrity sha512-Sn1VZC/4ppEXiCeA4TLdDgB34OY6OBmMat+mh1nqEiUdnNnsFkdjIfcT25zjoY2OmVb6t5tuSuPJi0QvPdiKfg==
+  dependencies:
+    "@expo/config-plugins" "^58.0.15"
+    "@expo/config-types" "^58.0.3"
+    "@expo/plist" "^0.10.3"
+
 expo-status-bar@~58.0.6:
   version "58.0.6"
   resolved "https://registry.npmjs.org/expo-status-bar/-/expo-status-bar-58.0.6.tgz"
   integrity sha512-gIIWZtPJlLmVBpsEfNxVZ+w0K0vahcVUxtqEt+JyaZ62hONFljnNVf4OCGUPu6dEaR+Tur9/EkkfYf+Gwynuag==
+
+expo-video@~58.0.14:
+  version "58.0.14"
+  resolved "https://registry.yarnpkg.com/expo-video/-/expo-video-58.0.14.tgz#6d083f8c23d9b6c090de02c43626babc8fd69378"
+  integrity sha512-PYB85kvyvTN8E40TUOgHTI+nucp9O2aFYf4IULZUE71l0iW+YmXIAcp+ZwsLuMSYtdt5QRPqdpdvbyXWeEZLPw==
 
 expo@~58.1.5:
   version "58.1.5"

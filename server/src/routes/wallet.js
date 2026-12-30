@@ -4,17 +4,19 @@ import { requireUser } from '../lib/auth.js';
 import { AppError, parse } from '../lib/errors.js';
 import { Ledger, publicLedger } from '../models/Ledger.js';
 import { Payout } from '../models/Payout.js';
+import { User } from '../models/User.js';
 import { Work } from '../models/Work.js';
 
 export const walletRouter = Router();
 walletRouter.use(requireUser);
 
 async function totals(userId) {
-  const [works, payouts] = await Promise.all([
+  const [works, payouts, owner] = await Promise.all([
     Work.find({ user: userId }),
     Payout.find({ user: userId }),
+    User.findById(userId).select('inviteEarnedPaise'),
   ]);
-  const readyPaise = works.filter((w) => w.status === 'approved').reduce((n, w) => n + w.rewardPaise, 0);
+  const readyPaise = works.filter((w) => w.status === 'approved').reduce((n, w) => n + w.rewardPaise, owner?.inviteEarnedPaise || 0);
   const pendingItems = works.filter((w) => w.status === 'waiting' || w.status === 'taken');
   const pendingPaise = pendingItems.reduce((n, w) => n + w.rewardPaise, 0);
   const withdrawnPaise = payouts.filter((p) => p.status !== 'held').reduce((n, p) => n + p.amountPaise, 0);
@@ -41,7 +43,7 @@ walletRouter.post('/withdraw', async (req, res) => {
   const { amountPaise, upiId } = parse(
     z.object({
       amountPaise: z.number('Enter the amount').int('Use whole coins').min(10000, 'Minimum withdrawal is 100 coins'),
-      upiId: z.string('Enter your UPI ID').trim().min(5, 'Enter your UPI ID').max(80),
+      upiId: z.string('Enter your UPI ID').trim().min(5, 'Enter your UPI ID').max(80).regex(/^[^\s@]+@[^\s@]+$/, 'Enter a valid UPI ID, like name@bank'),
     }),
     req.body,
   );

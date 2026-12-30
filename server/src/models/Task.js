@@ -21,6 +21,7 @@ const taskSchema = new mongoose.Schema(
     slotsTaken: { type: Number, default: 0, min: 0 },
     endsAt: { type: Date, required: true },
     status: { type: String, enum: ['live', 'paused'], default: 'live' },
+    ownerTask: { type: mongoose.Schema.Types.ObjectId, ref: 'OwnerTask' },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   },
   { timestamps: true },

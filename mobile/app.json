@@ -19,6 +19,21 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "expo-sharing",
+      "expo-video",
+      "expo-mail-composer",
+      ["expo-image-picker", {
+        "photosPermission": "Allow Creator Tasks to open your photos and videos so you can attach them.",
+        "cameraPermission": "Allow Creator Tasks to use the camera so you can take photos and record videos.",
+        "microphonePermission": "Allow Creator Tasks to record sound with your videos."
+      }],
+      ["expo-media-library", {
+        "photosPermission": "Allow Creator Tasks to save task photos and videos.",
+        "savePhotosPermission": "Allow Creator Tasks to save task photos and videos to your gallery.",
+        "granularPermissions": []
+      }]
+    ]
   }
 }

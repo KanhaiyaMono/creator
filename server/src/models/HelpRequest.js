@@ -11,6 +11,7 @@ const helpSchema = new mongoose.Schema(
     reply: { type: String, default: '' },
     sentAt: { type: Date, default: Date.now },
     status: { type: String, enum: ['waiting', 'replied'], default: 'waiting' },
+    mediaUrl: { type: String, default: '' },
   },
   { timestamps: true },
 );
@@ -19,6 +20,7 @@ export const HelpRequest = mongoose.model('HelpRequest', helpSchema);
 
 export const publicHelp = (h) => ({
   id: h.id,
+  mediaUrl: h.mediaUrl || '',
   userName: h.userName,
   subject: h.subject,
   detail: h.detail,

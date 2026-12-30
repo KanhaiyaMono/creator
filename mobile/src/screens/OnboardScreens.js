@@ -59,14 +59,20 @@ function Choice({ art, color, title, text, titleColor, textColor, onPress, busy 
   );
 }
 
-export function FindAppsScreen({ navigation }) {
+export function FindAppsScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
   const { user } = useSession();
-  const [picked, setPicked] = useState(user.connectedApps?.length ? user.connectedApps : ['Instagram']);
+  const setup = Boolean(route.params?.setup);
+  const [picked, setPicked] = useState(() => {
+    const start = user.connectedApps?.length ? user.connectedApps : setup ? ['Instagram'] : [];
+    const add = route.params?.add;
+    return add && !start.includes(add) ? [...start, add] : start;
+  });
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.white }}>
       <View style={{ backgroundColor: colors.teal, padding: 20, paddingTop: insets.top + 16, gap: 10 }}>
+        {setup ? null : <BackButton onPress={() => navigation.goBack()} />}
         <Title style={{ color: colors.white }}>Find your apps</Title>
         <Body style={{ color: colors.white }}>Pick the apps you already post on. You can add more later.</Body>
       </View>
@@ -88,7 +94,7 @@ export function FindAppsScreen({ navigation }) {
         ))}
       </ScrollView>
       <View style={{ padding: 20, paddingBottom: Math.max(insets.bottom, 20) }}>
-        <Button title="Continue" disabled={!picked.length} onPress={() => navigation.navigate('ConnectApp', { apps: picked })} />
+        <Button title="Continue" disabled={!picked.length} onPress={() => navigation.navigate(route.params?.setup ? 'SetupConnectApp' : 'ConnectApp', { apps: picked, back: Boolean(route.params?.add) })} />
       </View>
     </View>
   );
@@ -106,8 +112,11 @@ export function ConnectAppScreen({ navigation, route }) {
     setBusy(true);
     setError('');
     try {
-      setUser((await api('PUT', '/me/apps', { apps, handles })).user);
-      navigation.navigate('Qualify');
+      const { user: saved } = await api('PUT', '/me/apps', { apps, handles });
+      setUser(saved);
+      // Already qualified users came here from Profile to manage their apps.
+      if (saved.qualified) route.params.back ? navigation.pop(2) : navigation.popTo('Tabs', { screen: 'Profile' });
+      else navigation.navigate('SetupQualify');
     } catch (err) {
       setError(err.message);
       setBusy(false);
@@ -118,12 +127,12 @@ export function ConnectAppScreen({ navigation, route }) {
     <View style={{ flex: 1, backgroundColor: colors.white }}>
       <View style={{ backgroundColor: colors.pink, padding: 20, paddingTop: insets.top + 16, gap: 10 }}>
         <BackButton onPress={() => navigation.goBack()} />
-        <Title style={{ color: colors.white }}>Connect Instagram</Title>
+        <Title style={{ color: colors.white }}>{apps.length === 1 ? `Connect ${apps[0]}` : 'Connect your apps'}</Title>
         <Body style={{ color: colors.white }}>Add the name people see on each app. We never ask for your password.</Body>
       </View>
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
+      <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }} keyboardShouldPersistTaps="handled">
         {apps.map((app) => (
-          <Field key={app} label={`${app} name`} value={handles[app] || ''} onChangeText={(t) => setHandles((h) => ({ ...h, [app]: t }))} placeholder={`Your ${app} name`} />
+          <Field key={app} label={`${app} name`} value={handles[app] || ''} onChangeText={(t) => setHandles((h) => ({ ...h, [app]: t }))} placeholder={`Your ${app} name`} autoCapitalize="none" autoCorrect={false} maxLength={80} />
         ))}
         {error ? <ErrorText>{error}</ErrorText> : null}
       </ScrollView>
@@ -134,7 +143,7 @@ export function ConnectAppScreen({ navigation, route }) {
   );
 }
 
-export function QualifyScreen() {
+export function QualifyScreen({ navigation }) {
   const insets = useSafeAreaInsets();
   const { api, user, setUser } = useSession();
   const [criteria, setCriteria] = useState(null);
@@ -157,12 +166,11 @@ export function QualifyScreen() {
     }
   }
 
-  if (user.qualified) return null;
-
   const apps = user.connectedApps || [];
   return (
     <View style={{ flex: 1, backgroundColor: colors.white }}>
-      <View style={{ backgroundColor: colors.marigold, padding: 20, paddingTop: insets.top + 24, gap: 8 }}>
+      <View style={{ backgroundColor: colors.marigold, padding: 20, paddingTop: insets.top + 16, gap: 8 }}>
+        <BackButton onPress={() => navigation.goBack()} />
         <Title>Do you qualify?</Title>
         <Body>These are the checks for the apps you connected.</Body>
       </View>

@@ -18,6 +18,9 @@ const workSchema = new mongoose.Schema(
     storyStartedAt: Date,
     status: { type: String, enum: ['taken', 'waiting', 'approved', 'sent_back'], default: 'taken' },
     sendBackReason: { type: String, default: '' },
+    views: { type: Number, default: 0 },
+    viewsMediaUrl: { type: String, default: '' },
+    mediaUrl: { type: String, default: '' },
   },
   { timestamps: true },
 );
@@ -29,6 +32,9 @@ const taskRef = (task) => (task && typeof task === 'object' && task._id ? task._
 
 export const publicWork = (w) => ({
   id: w.id,
+  mediaUrl: w.mediaUrl || '',
+  views: w.views || 0,
+  viewsMediaUrl: w.viewsMediaUrl || '',
   taskId: taskRef(w.task),
   proofId: w.proof || null,
   title: w.title,

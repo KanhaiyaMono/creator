@@ -1,13 +1,17 @@
-import { useCallback, useEffect, useState } from 'react';
-import { ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import { useCallback, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, SvgXml } from 'react-native-svg';
+import { openApp } from '../actions';
+import { TaskMedia } from '../media';
 import { PLATFORM_NAMES, TYPE_NAMES, coins, shortDate } from '../format';
 import { useSession } from '../session';
 import { colors, fonts } from '../theme';
-import { BackButton, Body, Button, Heading, Loading, Problem, Title } from '../ui';
+import { BackButton, Body, Button, CopyButton, Heading, Loading, Problem, TextLink, Title } from '../ui';
 import CommentTaskScreen from './CommentTaskScreen';
 import { ART } from './TasksScreen';
+import { isFeedback, openWork } from './WorkScreens';
 
 export default function TaskScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
@@ -15,6 +19,7 @@ export default function TaskScreen({ navigation, route }) {
   const [task, setTask] = useState(route.params.task || null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [needApp, setNeedApp] = useState(false);
 
   const load = useCallback(async () => {
     setError('');
@@ -25,29 +30,30 @@ export default function TaskScreen({ navigation, route }) {
       setError(err.message);
     }
   }, [api, route.params.id]);
-  useEffect(() => {
-    load();
-  }, [load]);
+  useFocusEffect(useCallback(() => { load(); }, [load]));
 
   async function take() {
     setBusy(true);
     setError('');
+    setNeedApp(false);
     try {
       const { work } = await api('POST', `/tasks/${task.id}/take`, {});
+      setTask((t) => ({ ...t, myStatus: work.status, work }));
       navigation.navigate('Proof', { taskId: task.id, work });
     } catch (err) {
       setError(err.message);
-      setBusy(false);
+      setNeedApp(err.code === 'APP_NEEDED');
     }
+    setBusy(false);
   }
 
   const back = <BackButton onPress={() => navigation.goBack()} style={{ position: 'absolute', left: 20, top: insets.top + 16, backgroundColor: task ? colors.white : colors.soft }} />;
   if (!task) return <View style={{ flex: 1 }}>{error ? <Problem message={error} onRetry={load} /> : <Loading />}{back}</View>;
 
-  if (task.type === 'comment') return <CommentTaskScreen navigation={navigation} task={task} />;
+  if (isFeedback(task.type)) return <CommentTaskScreen navigation={navigation} task={task} />;
 
   const taken = Boolean(task.myStatus);
-  const action = !taken ? 'Take this task' : task.myStatus === 'waiting' ? 'See review' : task.myStatus === 'approved' ? 'Approved' : 'Send proof';
+  const action = !taken ? 'Take this task' : task.myStatus === 'waiting' ? 'See review' : task.myStatus === 'approved' ? 'See approved post' : 'Send proof';
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.white }}>
@@ -81,28 +87,37 @@ export default function TaskScreen({ navigation, route }) {
               </View>
             ))}
           </View>
+          {task.mediaUrl ? (
+            <View style={{ gap: 9 }}>
+              <Heading>Brand file</Heading>
+              <TaskMedia url={task.mediaUrl} />
+            </View>
+          ) : null}
           {task.caption ? (
             <View style={{ gap: 4 }}>
               <Heading>Caption</Heading>
               <Body selectable>{task.caption}</Body>
-              <Button title="Copy caption" tone="marigold" onPress={() => Share.share({ message: task.caption })} />
+              <CopyButton text={task.caption} title="Copy caption" tone="marigold" />
             </View>
           ) : null}
           <View style={s.note}>
             <Body style={{ fontSize: 16 }}><Body bold style={{ fontSize: 16 }}>This is a paid ad.</Body> Posts without the paid partnership label are not approved.</Body>
           </View>
-          {error ? <Body style={{ color: colors.error }}>{error}</Body> : null}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 20 }}>
+            <TextLink title={`Open ${PLATFORM_NAMES[task.platform] || 'Instagram'}`} onPress={() => openApp(task.platform)} />
+            <TextLink title="Report this task" color={colors.muted} onPress={() => navigation.navigate('Help', { subject: 'Report a bad task', taskTitle: task.title })} />
+          </View>
         </View>
       </ScrollView>
-      <View style={{ padding: 20, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 20) }}>
+      <View style={{ padding: 20, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 20), gap: 6 }}>
+        {error ? <Body style={{ color: colors.error }}>{error}</Body> : null}
+        {needApp ? <TextLink title={`Connect ${PLATFORM_NAMES[task.platform] || 'app'}`} onPress={() => { setNeedApp(false); setError(''); navigation.navigate('FindApps', { add: PLATFORM_NAMES[task.platform] }); }} /> : null}
         <Button
           title={action}
           busy={busy}
-          disabled={task.myStatus === 'approved'}
           onPress={() => {
             if (!taken) return take();
-            if (task.myStatus === 'waiting') return navigation.navigate('InReview', { work: { title: task.title, brand: task.brand, rewardPaise: task.rewardPaise, sentAt: new Date().toISOString() }, taskId: task.id });
-            navigation.navigate('Proof', { taskId: task.id, work: { title: task.title, type: task.type, brand: task.brand } });
+            openWork(navigation, task.work || { taskId: task.id, status: task.myStatus, title: task.title, type: task.type, platform: task.platform, brand: task.brand, rewardPaise: task.rewardPaise });
           }}
         />
       </View>

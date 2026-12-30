@@ -5,6 +5,12 @@ import { ageOn, isRealDate, todayIST } from '../lib/dates.js';
 import { AppError, parse } from '../lib/errors.js';
 import { Criteria, defaultCriteria } from '../models/Criteria.js';
 import { Notice, publicNotice } from '../models/Notice.js';
+import { notify } from '../lib/notify.js';
+import { HelpRequest, publicHelp } from '../models/HelpRequest.js';
+import { Ledger, publicLedger } from '../models/Ledger.js';
+import { OwnerTask, publicOwnerTask } from '../models/OwnerTask.js';
+import { Payout, publicPayout } from '../models/Payout.js';
+import { Work, publicWork } from '../models/Work.js';
 import { User, publicUser } from '../models/User.js';
 
 export const TOPICS = ['Food', 'Fashion', 'Travel', 'Fitness', 'Tech', 'Comedy', 'Study'];
@@ -88,7 +94,7 @@ meRouter.put('/pay', async (req, res) => {
   const { pan, upiId } = parse(
     z.object({
       pan: z.string('Enter your PAN').trim().toUpperCase().regex(/^[A-Z]{5}[0-9]{4}[A-Z]$/, 'Enter a valid PAN'),
-      upiId: z.string('Enter your UPI ID').trim().min(5, 'Enter your UPI ID').max(80, 'That UPI ID is too long'),
+      upiId: z.string('Enter your UPI ID').trim().min(5, 'Enter your UPI ID').max(80, 'That UPI ID is too long').regex(/^[^\s@]+@[^\s@]+$/, 'Enter a valid UPI ID, like name@bank'),
     }),
     req.body,
   );
@@ -115,6 +121,8 @@ meRouter.put('/settings', async (req, res) => {
 meRouter.post('/apps/disconnect', async (req, res) => {
   const { app } = parse(z.object({ app: z.enum(APPS) }), req.body);
   req.user.connectedApps = (req.user.connectedApps || []).filter((a) => a !== app);
+  const { [app]: gone, ...rest } = req.user.appHandles || {};
+  req.user.appHandles = rest;
   await req.user.save();
   res.json({ user: publicUser(req.user) });
 });
@@ -142,6 +150,11 @@ meRouter.post('/invite', async (req, res) => {
 });
 
 meRouter.get('/notices', async (req, res) => {
+  // The "heart ready" notice is made the first time the app asks after the wait ends.
+  if (req.user.heartReadyAt && req.user.heartReadyAt <= new Date()) {
+    const seen = await Notice.exists({ user: req.user._id, kind: 'heart', createdAt: { $gte: req.user.heartReadyAt } });
+    if (!seen) await notify(req.user._id, 'Heart ready to tap', 'Your wait is over. Tap the heart again.', 'heart', 'heart');
+  }
   const notices = await Notice.find({ user: req.user._id }).sort({ createdAt: -1 }).limit(50);
   res.json({ notices: notices.map(publicNotice) });
 });
@@ -151,6 +164,7 @@ meRouter.post('/notices/read', async (req, res) => {
   res.json({ ok: true });
 });
 
+export const AD_SECONDS = 30;
 const heartCountOf = (user) => Math.max(0, Math.min(100, user.heartCount || (user.heartFull ? 100 : 0)));
 
 meRouter.post('/heart/start', async (req, res) => {
@@ -161,27 +175,49 @@ meRouter.post('/heart/start', async (req, res) => {
     req.user.heartCount = 0;
     req.user.heartFull = false;
   }
+  req.user.heartStartedAt = new Date();
   await req.user.save();
-  res.json({ user: publicUser(req.user) });
+  res.json({ user: publicUser(req.user), adSeconds: AD_SECONDS });
 });
 
 meRouter.post('/heart/finish', async (req, res) => {
   if (req.user.heartReadyAt && req.user.heartReadyAt > new Date()) {
     throw new AppError(400, 'HEART_WAIT', 'The heart is filling. Come back when the wait is over.');
   }
+  const watched = req.user.heartStartedAt ? (Date.now() - req.user.heartStartedAt.getTime()) / 1000 : 0;
+  if (watched < AD_SECONDS - 1) throw new AppError(400, 'AD_NOT_DONE', 'Watch the full ad to get hearts');
+  req.user.heartStartedAt = undefined;
   const next = Math.min(100, heartCountOf(req.user) + 10);
   req.user.heartCount = next;
   req.user.heartFull = next >= 100;
   req.user.heartReadyAt = new Date(Date.now() + 12 * 60 * 60 * 1000);
   if (next >= 100) req.user.heartFullUntil = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
   await req.user.save();
-  await Notice.create({
-    user: req.user._id,
-    title: next >= 100 ? 'Heart is full' : 'You got 10 hearts',
-    body: next >= 100 ? 'Your profile has a gold frame for 7 days.' : 'Come back in 12 hours to fill the heart more.',
-    kind: 'heart',
-  });
+  await notify(
+    req.user._id,
+    next >= 100 ? 'Heart is full' : 'You got 10 hearts',
+    next >= 100 ? 'Your profile has a gold frame for 7 days.' : 'Come back in 12 hours to fill the heart more.',
+    'heart',
+    'heart',
+  );
   res.json({ user: publicUser(req.user) });
+});
+
+meRouter.get('/export', async (req, res) => {
+  const mine = { user: req.user._id };
+  const [work, ledger, payouts, notices, help, tasks] = await Promise.all([
+    Work.find(mine), Ledger.find(mine), Payout.find(mine), Notice.find(mine), HelpRequest.find(mine), OwnerTask.find({ owner: req.user._id }),
+  ]);
+  res.json({
+    exportedAt: new Date(),
+    profile: { ...publicUser(req.user), appHandles: req.user.appHandles || {}, joinedAt: req.user.createdAt },
+    work: work.map(publicWork),
+    payments: ledger.map(publicLedger),
+    withdrawals: payouts.map(publicPayout),
+    notifications: notices.map(publicNotice),
+    helpMessages: help.map(publicHelp),
+    businessTasks: tasks.map(publicOwnerTask),
+  });
 });
 
 meRouter.delete('/', async (req, res) => {

@@ -85,9 +85,9 @@ export default function OtpScreen({ navigation, route }) {
           </View>
           {error ? <ErrorText>{error}</ErrorText> : null}
           {testCode ? (
-            <View style={s.test}>
-              <Body style={{ fontSize: 16 }}>Test mode, no SMS sent. Your code is <Body bold>{testCode}</Body></Body>
-            </View>
+            <Pressable accessibilityRole="button" onPress={() => { setCode(testCode); setError(''); }} style={s.test}>
+              <Body style={{ fontSize: 16 }}>Test mode, no SMS sent. Your code is <Body bold>{testCode}</Body>. Tap to fill it in.</Body>
+            </Pressable>
           ) : null}
           <Pressable accessibilityRole="button" disabled={wait > 0} onPress={resend} style={{ minHeight: 44, justifyContent: 'center' }}>
             <Body bold style={{ color: wait > 0 ? colors.muted : '#c01a4e' }}>{wait > 0 ? `Send again in ${wait}s` : 'Send again'}</Body>

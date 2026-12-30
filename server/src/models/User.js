@@ -29,6 +29,7 @@ const userSchema = new mongoose.Schema(
     notifyApprovals: { type: Boolean, default: true },
     notifyHeart: { type: Boolean, default: true },
     heartReadyAt: Date,
+    heartStartedAt: Date,
     heartFull: { type: Boolean, default: false },
     heartCount: { type: Number, default: 0 },
     heartFullUntil: Date,

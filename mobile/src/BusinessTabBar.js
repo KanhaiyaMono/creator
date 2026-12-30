@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import { useT } from './i18n';
 import { colors, fonts } from './theme';
 
 const BusinessTasksIcon = ({ color }) => (
@@ -30,6 +31,7 @@ const ITEMS = [
 
 export default function BusinessTabBar({ state, navigation, active = 'MyTasks' }) {
   const { bottom } = useSafeAreaInsets();
+  const t = useT();
   const current = state ? state.routes[state.index].name : active;
   if (state && current !== 'MyTasks') return null;
   return (
@@ -42,11 +44,11 @@ export default function BusinessTabBar({ state, navigation, active = 'MyTasks' }
             key={name}
             accessibilityRole="button"
             accessibilityState={{ selected: focused }}
-            onPress={() => (state ? navigation.navigate(name) : navigation.navigate('BusinessTabs', { screen: name }))}
+            onPress={() => (state ? navigation.navigate(name) : navigation.popTo('BusinessTabs', { screen: name }))}
             style={{ flex: 1, alignItems: 'center', gap: 2 }}
           >
             <Icon color={color} />
-            <Text style={{ fontFamily: fonts.semi, fontSize: 12, lineHeight: 16, color }}>{label}</Text>
+            <Text style={{ fontFamily: fonts.semi, fontSize: 12, lineHeight: 16, color }}>{t(label)}</Text>
           </Pressable>
         );
       })}

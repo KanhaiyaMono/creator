@@ -8,6 +8,7 @@ import { adminAuthRouter } from './routes/adminAuth.js';
 import { authRouter } from './routes/auth.js';
 import { businessRouter } from './routes/business.js';
 import { helpRouter } from './routes/help.js';
+import { mediaFiles, uploadsRouter } from './routes/media.js';
 import { meRouter } from './routes/me.js';
 import { tasksRouter } from './routes/tasks.js';
 import { userAuthRouter } from './routes/userAuth.js';
@@ -23,6 +24,7 @@ function userApi() {
   router.use('/wallet', walletRouter);
   router.use('/help', helpRouter);
   router.use('/business', businessRouter);
+  router.use('/uploads', uploadsRouter);
   return router;
 }
 
@@ -43,6 +45,8 @@ export function createApp() {
 
   app.get('/api/health', (req, res) => res.json({ ok: true }));
   app.get('/api/v1/health', (req, res) => res.json({ ok: true, version: 'v1' }));
+
+  app.use('/api/v1/media', mediaFiles);
 
   // Version 1: admin team, and users on the mobile app or web app.
   app.use('/api/v1/user', userApi());

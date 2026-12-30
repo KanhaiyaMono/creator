@@ -180,13 +180,13 @@ function Proofs() {
           {current && (
             <>
               <figure className="shot">
-                <ChaiArt />
+                {current.mediaUrl ? <Media url={current.mediaUrl} /> : <ChaiArt />}
                 <figcaption>{current.screenshotNote}</figcaption>
               </figure>
               <div className="detail">
                 <h2>{current.taskTitle}</h2>
                 <p className="sub">{current.brand} · {current.typeLabel}</p>
-                <p className="linkbox">Post link: {current.postUrl}</p>
+                {current.postUrl && <p className="linkbox">Post link: <a href={/^https?:\/\//i.test(current.postUrl) ? current.postUrl : `https://${current.postUrl}`} target="_blank" rel="noreferrer">{current.postUrl}</a></p>}
                 <p><b>Open the post and check</b></p>
                 {CHECKS.map((label, i) => (
                   <label key={label} className="check"><input type="checkbox" checked={checks[i]} onChange={() => setChecks((c) => c.map((v, n) => n === i ? !v : v))} />{label}</label>
@@ -201,6 +201,12 @@ function Proofs() {
       )}
     </>
   );
+}
+
+function Media({ url }) {
+  const style = { maxWidth: '100%', maxHeight: 420, borderRadius: 16, display: 'block', margin: '8px auto' };
+  if (/\.(mp4|mov|webm|3gp)$/i.test(url)) return <video key={url} src={url} controls style={style} />;
+  return <a href={url} target="_blank" rel="noreferrer"><img src={url} alt="Uploaded file" style={style} /></a>;
 }
 
 function ChaiArt() {
@@ -241,6 +247,7 @@ function OwnerTasks() {
               <h2>{t.title}</h2>
               <p className="sub">{t.ownerName} · {t.platformLabel}</p>
               <p>{t.instruction}</p>
+              {t.mediaUrl && <Media url={t.mediaUrl} />}
               {t.warning && <p className="warn">{t.warning}</p>}
             </div>
             <div className="money"><strong>{paise(t.totalPaise)}</strong><small>{t.slots} users, {paise(t.rewardPaise)} each</small></div>
@@ -577,6 +584,7 @@ function Help() {
             <h2>{current.subject}</h2>
             <p className="sub">{current.detail || `${current.userName}`}</p>
             <p className="bubble">{current.message}</p>
+            {current.mediaUrl && <Media url={current.mediaUrl} />}
             {current.recordsNote && <p className="note">{current.recordsNote}</p>}
             <label className="field">Your reply<textarea value={reply} onChange={(e) => setReply(e.target.value)} rows={4} /></label>
             <button onClick={send} disabled={reply.trim().length < 2}>Send reply</button>

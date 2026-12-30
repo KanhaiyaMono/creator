@@ -1,6 +1,7 @@
 // Needs MongoDB running. Uses its own database, which is emptied each time.
 process.env.JWT_SECRET ||= 'test-secret-that-is-long-enough-to-pass';
 process.env.OTP_MODE = 'test';
+process.env.UPLOAD_DIR = `${(await import('node:os')).tmpdir()}/creatorapp-test-uploads`;
 process.env.ADMIN_PHONE ||= '9000000001';
 const TEST_DB = process.env.TEST_MONGO_URL || 'mongodb://127.0.0.1:27017/creatorapp_test';
 
@@ -264,4 +265,69 @@ test('the server refuses unsafe live settings', () => {
   assert.doesNotThrow(() => checkConfig(good));
   assert.throws(() => checkConfig({ ...good, otpMode: 'test' }));
   assert.throws(() => checkConfig({ ...good, jwtSecret: 'short' }));
+});
+
+const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
+async function upload(token, bytes = PNG) {
+  const res = await fetch(`${base}/v1/user/uploads?name=shot.png`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/octet-stream' }, body: bytes });
+  return { status: res.status, body: await res.json() };
+}
+
+test('uploads are checked, served, and belong to the uploader', async () => {
+  const boss = await admin();
+  const { id } = (await call('POST', '/v1/admin/tasks', TASK(), boss)).body.task;
+  const token = await creator();
+  const other = await creator('9822222222');
+  assert.equal((await upload(token, Buffer.from('<html>not a photo</html>'))).status, 400);
+  const { media } = (await upload(token)).body;
+  assert.equal(media.kind, 'image');
+  assert.equal((await fetch(base.replace('/api', '') + media.url)).headers.get('content-type'), 'image/png');
+  await call('POST', `/v1/user/tasks/${id}/take`, {}, other);
+  assert.equal((await call('POST', `/v1/user/tasks/${id}/proof`, { mediaUrl: media.url }, other)).status, 400);
+  await call('POST', `/v1/user/tasks/${id}/take`, {}, token);
+  assert.equal((await call('POST', `/v1/user/tasks/${id}/proof`, { mediaUrl: media.url }, token)).body.work.mediaUrl, media.url);
+});
+
+test('an owner task goes live, counts results, and refunds unused places', async () => {
+  const boss = await admin();
+  const { token: owner } = await login('9833333333');
+  await call('POST', '/v1/user/business/signup', { businessName: 'Cafe One', name: 'Ravi', businessType: 'Other' }, owner);
+  await call('POST', '/v1/user/business/money', { amountRupees: 1000 }, owner);
+  const { media } = (await upload(owner)).body;
+  const body = { title: 'Cafe story', platformLabel: '24-hour story', instruction: 'Best coffee #ad', slots: 5, rewardRupees: 100, mediaUrl: media.url };
+  const made = (await call('POST', '/v1/user/business/tasks', body, owner)).body;
+  assert.equal(made.user.businessBalancePaise, 45000);
+  const live = (await call('POST', `/v1/admin/owner-tasks/${made.task.id}/approve`, {}, boss)).body.task;
+  assert.equal(live.canEnd, true);
+
+  const token = await creator();
+  const [task] = (await call('GET', '/v1/user/tasks', null, token)).body.tasks;
+  assert.equal(task.mediaUrl, media.url);
+  await call('POST', `/v1/user/tasks/${task.id}/take`, {}, token);
+  const shot = (await upload(token)).body.media.url;
+  const sent = (await call('POST', `/v1/user/tasks/${task.id}/proof`, { mediaUrl: shot }, token)).body.work;
+  await call('POST', `/v1/admin/proofs/${sent.proofId}/approve`, {}, boss);
+  await call('POST', `/v1/user/tasks/${task.id}/views`, { views: 500, mediaUrl: shot }, token);
+  const seen = (await call('GET', `/v1/user/business/tasks/${made.task.id}`, null, owner)).body;
+  assert.equal(seen.results.approved, 1);
+  assert.equal(seen.results.views, 500);
+
+  const ended = (await call('POST', `/v1/user/business/tasks/${made.task.id}/end`, {}, owner)).body;
+  assert.equal(ended.user.businessBalancePaise, 85000);
+  assert.equal((await call('POST', `/v1/user/business/tasks/${made.task.id}/end`, {}, owner)).status, 400);
+
+  const again = (await call('POST', '/v1/user/business/tasks', body, owner)).body.task;
+  await call('POST', `/v1/admin/owner-tasks/${again.id}/send-back`, {}, boss);
+  assert.equal((await call('GET', '/v1/user/business', null, owner)).body.user.businessBalancePaise, 85000);
+});
+
+test('hearts need the full ad, and settings control notices', async () => {
+  const token = await creator();
+  await call('PUT', '/v1/user/me/settings', { notifyHeart: false }, token);
+  await call('POST', '/v1/user/me/heart/start', {}, token);
+  assert.equal((await call('POST', '/v1/user/me/heart/finish', {}, token)).body.error.code, 'AD_NOT_DONE');
+  await User.updateOne({}, { heartStartedAt: new Date(Date.now() - 31000) });
+  assert.equal((await call('POST', '/v1/user/me/heart/finish', {}, token)).body.user.heartCount, 10);
+  assert.equal(await Notice.countDocuments(), 0);
+  assert.equal((await call('GET', '/v1/user/me/export', null, token)).body.profile.name, 'Asha Mehta');
 });

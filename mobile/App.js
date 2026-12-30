@@ -13,6 +13,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import BusinessTabBar from './src/BusinessTabBar';
 import Heart3D from './src/Heart3D';
+import { useT } from './src/i18n';
 import AboutYouScreen from './src/screens/AboutYouScreen';
 import { AddMoneyScreen, BusinessHomeScreen, BusinessSignupScreen, CampaignResultsScreen, CreateOwnerTaskScreen, TaskProgressScreen } from './src/screens/BusinessScreens';
 import { PaymentsBillsScreen, VerifyPayScreen, WalletScreen, WithdrawScreen } from './src/screens/MoneyScreens';
@@ -84,6 +85,7 @@ function TabBarArc({ width, height }) {
 }
 
 function AppTabBar({ state, navigation }) {
+  const t = useT();
   const { bottom } = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const barHeight = 68 + bottom;
@@ -126,7 +128,7 @@ function AppTabBar({ state, navigation }) {
           return (
             <Pressable key={route.key} accessibilityRole="button" accessibilityState={{ selected: focused }} accessibilityLabel={TAB_LABELS[route.name]} onPress={onPress} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 2, gap: 2 }}>
               <Icon color={color} />
-              <Text style={{ fontFamily: fonts.semi, fontSize: 12, lineHeight: 16, color }}>{TAB_LABELS[route.name]}</Text>
+              <Text style={{ fontFamily: fonts.semi, fontSize: 12, lineHeight: 16, color }}>{t(TAB_LABELS[route.name])}</Text>
             </Pressable>
           );
         })}
@@ -157,37 +159,47 @@ function BusinessTabs() {
   );
 }
 
+// Each stage has its own screen names, so finishing a stage always opens the first screen of the next one.
+function stageOf(status, user) {
+  if (status === 'out') return 'out';
+  if (!user.accountType && !user.onboarded) return 'role';
+  if (user.accountType === 'business') return user.businessName ? 'business' : 'businessSetup';
+  if (!user.onboarded) return 'details';
+  return user.qualified ? 'creator' : 'apps';
+}
+
 function Screens() {
   const { status, user, message, restore } = useSession();
   if (status === 'loading') return <Loading />;
   if (status === 'error') return <Problem message={message} onRetry={restore} />;
+  const stage = stageOf(status, user);
   return (
-    <Stack.Navigator key={`${status}-${user?.accountType || 'none'}-${user?.qualified ? 'qualified' : 'open'}-${user?.ready ? 'ready' : 'setup'}`} screenOptions={{ headerShown: false }}>
-      {status === 'out' ? (
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
+      {stage === 'out' ? (
         <>
           <Stack.Screen name="Welcome" component={WelcomeScreen} />
           <Stack.Screen name="Otp" component={OtpScreen} />
         </>
-      ) : !user.accountType && !user.onboarded ? (
+      ) : stage === 'role' ? (
         <Stack.Screen name="Role" component={RoleScreen} />
-      ) : user.accountType === 'business' ? (
-        !user.businessName ? (
-          <Stack.Screen name="BusinessSignup" component={BusinessSignupScreen} />
-        ) : (
-          <>
-            <Stack.Screen name="BusinessTabs" component={BusinessTabs} />
-            <Stack.Screen name="TaskProgress" component={TaskProgressScreen} />
-            <Stack.Screen name="CampaignResults" component={CampaignResultsScreen} />
-            <Stack.Screen name="PaymentsBills" component={PaymentsBillsScreen} />
-          </>
-        )
-      ) : !user.onboarded ? (
-        <Stack.Screen name="AboutYou" component={AboutYouScreen} />
-      ) : !user.qualified ? (
+      ) : stage === 'businessSetup' ? (
+        <Stack.Screen name="BusinessSignup" component={BusinessSignupScreen} />
+      ) : stage === 'business' ? (
         <>
-          <Stack.Screen name="FindApps" component={FindAppsScreen} />
-          <Stack.Screen name="ConnectApp" component={ConnectAppScreen} />
-          <Stack.Screen name="Qualify" component={QualifyScreen} />
+          <Stack.Screen name="BusinessTabs" component={BusinessTabs} />
+          <Stack.Screen name="TaskProgress" component={TaskProgressScreen} />
+          <Stack.Screen name="CampaignResults" component={CampaignResultsScreen} />
+          <Stack.Screen name="PaymentsBills" component={PaymentsBillsScreen} />
+          <Stack.Screen name="Settings" component={SettingsScreen} />
+          <Stack.Screen name="Help" component={HelpScreen} />
+        </>
+      ) : stage === 'details' ? (
+        <Stack.Screen name="AboutYou" component={AboutYouScreen} />
+      ) : stage === 'apps' ? (
+        <>
+          <Stack.Screen name="SetupFindApps" component={FindAppsScreen} initialParams={{ setup: true }} />
+          <Stack.Screen name="SetupConnectApp" component={ConnectAppScreen} />
+          <Stack.Screen name="SetupQualify" component={QualifyScreen} />
         </>
       ) : (
         <>
@@ -201,7 +213,6 @@ function Screens() {
           <Stack.Screen name="EditDetails" component={AboutYouScreen} />
           <Stack.Screen name="FindApps" component={FindAppsScreen} />
           <Stack.Screen name="ConnectApp" component={ConnectAppScreen} />
-          <Stack.Screen name="Qualify" component={QualifyScreen} />
           <Stack.Screen name="Help" component={HelpScreen} />
           <Stack.Screen name="Invite" component={InviteScreen} />
           <Stack.Screen name="Level" component={LevelScreen} />

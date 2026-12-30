@@ -2,6 +2,8 @@ import { Router } from 'express';
 import mongoose from 'mongoose';
 import { z } from 'zod';
 import { requireAdmin, requireUser } from '../lib/auth.js';
+import { PLATFORM_FOR, STEPS, countApproval, publish, refundAll } from '../lib/campaigns.js';
+import { notify, notifyNewTask } from '../lib/notify.js';
 import { endOfDayIST, isRealDate, todayIST } from '../lib/dates.js';
 import { notFound, parse } from '../lib/errors.js';
 import { Criteria, defaultCriteria } from '../models/Criteria.js';
@@ -9,27 +11,11 @@ import { HelpRequest, publicHelp } from '../models/HelpRequest.js';
 import { OwnerTask, publicOwnerTask } from '../models/OwnerTask.js';
 import { Payout, publicPayout } from '../models/Payout.js';
 import { Ledger } from '../models/Ledger.js';
-import { Notice } from '../models/Notice.js';
 import { Proof, publicProof } from '../models/Proof.js';
 import { TASK_TYPES, Task, publicTask } from '../models/Task.js';
 import { User, levelFor } from '../models/User.js';
 import { Work } from '../models/Work.js';
 
-const STEPS = {
-  post_video: ['Save the video', 'Copy the caption', 'Post it as a reel with the paid partnership label', 'Paste your reel link here'],
-  story_24h: ['Save the photo or video', 'Add it to your story with the paid partnership label', 'Keep it up for the full 24 hours', 'Send a screenshot at the start and at the end'],
-  make_reel: ['Film your own video', 'Show the brand clearly', 'Post it with the paid partnership label', 'Paste your reel link here'],
-  facebook_post: ['Save the photo', 'Copy the caption', 'Post it on Facebook with the paid partnership label', 'Paste the post link here'],
-  whatsapp_clip: ['Save the clip', 'Put it on your WhatsApp status', 'Keep it up for 24 hours', 'Send a screenshot'],
-  snapchat_story: ['Save the photo', 'Add it to your Snapchat story', 'Keep it up for 24 hours', 'Send a screenshot'],
-  comment: ['Open the brand post', 'Write a real comment', 'Send a screenshot of your comment'],
-  youtube_feedback: ['Watch the full video', 'Write private feedback', 'Send your notes here'],
-};
-
-const PLATFORM_FOR = {
-  post_video: 'instagram', story_24h: 'instagram', make_reel: 'instagram', comment: 'instagram',
-  facebook_post: 'facebook', whatsapp_clip: 'whatsapp', snapchat_story: 'snapchat', youtube_feedback: 'youtube',
-};
 
 const newTask = z
   .object({
@@ -121,6 +107,7 @@ adminRouter.post('/tasks', async (req, res) => {
     endsAt: endOfDayIST(lastDay),
     createdBy: req.user._id,
   });
+  await notifyNewTask(task);
   res.status(201).json({ task: adminTask(task) });
 });
 
@@ -145,6 +132,9 @@ adminRouter.post('/proofs/:id/approve', async (req, res) => {
   if (work && work.status !== 'approved') {
     work.status = 'approved';
     await work.save();
+    await countApproval(work.task);
+    const stale = await Ledger.findOne({ user: work.user, kind: 'pending', title: work.title, amountPaise: work.rewardPaise });
+    if (stale) await stale.deleteOne();
   }
   if (proof.user) {
     const user = await User.findById(proof.user);
@@ -153,7 +143,7 @@ adminRouter.post('/proofs/:id/approve', async (req, res) => {
       user.level = levelFor(user.approvedCount);
       await user.save();
       await Ledger.create({ user: user._id, title: proof.taskTitle, note: 'Paid in wallet', amountPaise: proof.rewardPaise, kind: 'earn' });
-      await Notice.create({ user: user._id, title: 'Post approved', body: `${proof.taskTitle} is approved. The reward is in your wallet.`, kind: 'pay' });
+      await notify(user._id, 'Post approved', `${proof.taskTitle} is approved. The reward is in your wallet.`, 'pay', 'wallet');
       if (user.invitedBy && user.approvedCount === 1) {
         const host = await User.findById(user.invitedBy);
         if (host) {
@@ -161,6 +151,7 @@ adminRouter.post('/proofs/:id/approve', async (req, res) => {
           host.inviteEarnedPaise = (host.inviteEarnedPaise || 0) + 5000;
           await host.save();
           await Ledger.create({ user: host._id, title: 'Invite reward', note: user.name, amountPaise: 5000, kind: 'invite' });
+          await notify(host._id, 'Invite reward', `${user.name} finished a first task. 50 coins are in your wallet.`, 'pay', 'wallet');
         }
       }
     }
@@ -183,7 +174,7 @@ adminRouter.post('/proofs/:id/send-back', async (req, res) => {
   }
   if (proof.user) {
     await User.updateOne({ _id: proof.user }, { $inc: { rejectedCount: 1 } });
-    await Notice.create({ user: proof.user, title: 'Post sent back', body: reason, kind: 'proof' });
+    await notify(proof.user, 'Post sent back', reason, 'proof', work ? `work:${work.id}` : '');
   }
   res.json({ proof: publicProof(proof) });
 });
@@ -197,17 +188,19 @@ adminRouter.post('/owner-tasks/:id/approve', async (req, res) => {
   const task = oid(req.params.id) && (await OwnerTask.findById(req.params.id));
   if (!task || task.status !== 'pending') throw notFound('Task not found');
   if (!task.allowed) throw notFound('This task must be sent back');
-  task.status = 'approved';
-  await task.save();
-  res.json({ task: publicOwnerTask(task) });
+  const approved = await OwnerTask.findOneAndUpdate({ _id: task._id, status: 'pending' }, { status: 'approved' }, { returnDocument: 'after' });
+  if (!approved) throw notFound('Task not found');
+  if (approved.owner) await notifyNewTask(await publish(approved, req.user._id));
+  res.json({ task: publicOwnerTask(approved) });
 });
 
 adminRouter.post('/owner-tasks/:id/send-back', async (req, res) => {
   const task = oid(req.params.id) && (await OwnerTask.findById(req.params.id));
   if (!task || task.status !== 'pending') throw notFound('Task not found');
-  task.status = 'sent_back';
-  await task.save();
-  res.json({ task: publicOwnerTask(task) });
+  const back = await OwnerTask.findOneAndUpdate({ _id: task._id, status: 'pending' }, { status: 'sent_back', refundedPaise: task.owner ? task.totalPaise : 0 }, { returnDocument: 'after' });
+  if (!back) throw notFound('Task not found');
+  await refundAll(back);
+  res.json({ task: publicOwnerTask(back) });
 });
 
 adminRouter.get('/payouts', async (req, res) => {
@@ -216,7 +209,9 @@ adminRouter.get('/payouts', async (req, res) => {
 });
 
 adminRouter.post('/payouts/pay-ready', async (req, res) => {
-  const result = await Payout.updateMany({ status: 'ready' }, { $set: { status: 'paid' } });
+  const due = await Payout.find({ status: 'ready' });
+  const result = await Payout.updateMany({ _id: { $in: due.map((p) => p._id) }, status: 'ready' }, { $set: { status: 'paid' } });
+  for (const p of due) if (p.user) await notify(p.user, 'Withdrawal paid', `${p.amountPaise / 100} coins were sent to ${p.upiId}.`, 'pay', 'wallet');
   res.json({ paid: result.modifiedCount });
 });
 
@@ -277,5 +272,6 @@ adminRouter.post('/help/:id/reply', async (req, res) => {
   item.reply = reply;
   item.status = 'replied';
   await item.save();
+  if (item.user) await notify(item.user, 'Help replied', reply, 'help', 'help');
   res.json({ request: publicHelp(item) });
 });

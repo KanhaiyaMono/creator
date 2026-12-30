@@ -14,6 +14,7 @@ const proofSchema = new mongoose.Schema(
     sentAt: { type: Date, default: Date.now },
     status: { type: String, enum: ['waiting', 'approved', 'sent_back'], default: 'waiting' },
     sendBackReason: { type: String, default: '' },
+    mediaUrl: { type: String, default: '' },
   },
   { timestamps: true },
 );
@@ -22,6 +23,7 @@ export const Proof = mongoose.model('Proof', proofSchema);
 
 export const publicProof = (p) => ({
   id: p.id,
+  mediaUrl: p.mediaUrl || '',
   userName: p.userName,
   taskTitle: p.taskTitle,
   brand: p.brand,

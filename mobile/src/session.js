@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { request } from './api';
+import { request, upload } from './api';
 import { clearToken, loadToken, saveToken } from './storage';
 
 const SessionContext = createContext(null);
@@ -52,6 +52,8 @@ export function SessionProvider({ children }) {
     [token, logOut],
   );
 
-  const value = useMemo(() => ({ ...session, api, logIn, logOut, setUser, restore }), [session, api, logIn, logOut, setUser, restore]);
+  const send = useCallback((asset, onProgress) => upload(asset, { token, onProgress }), [token]);
+
+  const value = useMemo(() => ({ ...session, api, send, logIn, logOut, setUser, restore }), [session, api, send, logIn, logOut, setUser, restore]);
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

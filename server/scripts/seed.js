@@ -27,28 +27,37 @@ if (config.isProduction) {
 
   if ((await Task.countDocuments()) === 0) {
     await Task.create([
-      { ...base, title: 'Post our launch video', brand: 'Zipwheel', type: 'post_video', caption: 'Meet the new Zipwheel bicycle. #ad', mediaUrl: 'https://example.com/launch.mp4', rewardPaise: 30000, slots: 60, endsAt: day(10), steps: ['Save the video', 'Copy the caption', `Post it as a reel ${label}`, 'Paste your reel link here'] },
-      { ...base, title: 'Festive sale photo', brand: 'Loomlane', type: 'story_24h', mediaUrl: 'https://example.com/sale.jpg', rewardPaise: 8000, slots: 100, endsAt: day(7), steps: ['Save the photo', `Add it to your story ${label}`, 'Keep it up for the full 24 hours', 'Send a screenshot at the start and at the end'] },
+      { ...base, title: 'Post our launch video', brand: 'Zipwheel', type: 'post_video', caption: 'Meet the new Zipwheel bicycle. #ad', mediaUrl: '/api/v1/media/samples/launch.mp4', rewardPaise: 30000, slots: 60, endsAt: day(10), steps: ['Save the video', 'Copy the caption', `Post it as a reel ${label}`, 'Paste your reel link here'] },
+      { ...base, title: 'Festive sale photo', brand: 'Loomlane', type: 'story_24h', mediaUrl: '/api/v1/media/samples/sale.jpg', rewardPaise: 8000, slots: 100, endsAt: day(7), steps: ['Save the photo', `Add it to your story ${label}`, 'Keep it up for the full 24 hours', 'Send a screenshot at the start and at the end'] },
       { ...base, title: 'My evening chai', brand: 'Kettle Street Chai', type: 'make_reel', caption: 'Chai time with Kettle Street. #ad', rewardPaise: 45000, slots: 40, endsAt: day(5), steps: ['Film 15 to 30 seconds of your own chai break', 'Show the pack clearly at least once', `Post it ${label}`, 'Paste your reel link here'] },
-      { ...base, title: 'Share the festive post', brand: 'Loomlane', type: 'facebook_post', platform: 'facebook', caption: 'Festive looks from Loomlane. #ad', mediaUrl: 'https://example.com/festive.jpg', rewardPaise: 12000, slots: 40, endsAt: day(8), steps: ['Save the photo', 'Copy the caption', `Post it on your Facebook page ${label}`, 'Paste the post link here'] },
-      { ...base, title: 'WhatsApp status clip', brand: 'Tiffin Trail', type: 'whatsapp_clip', platform: 'whatsapp', mediaUrl: 'https://example.com/clip.mp4', rewardPaise: 6000, slots: 80, endsAt: day(6), steps: ['Save the clip', 'Put it on your WhatsApp status', 'Keep it up for 24 hours', 'Send a screenshot'] },
-      { ...base, title: 'Snap the new pack', brand: 'Zipwheel', type: 'snapchat_story', platform: 'snapchat', mediaUrl: 'https://example.com/pack.jpg', rewardPaise: 7000, slots: 50, endsAt: day(4), steps: ['Save the photo', 'Add it to your Snapchat story', 'Keep it up for 24 hours', 'Send a screenshot'] },
+      { ...base, title: 'Share the festive post', brand: 'Loomlane', type: 'facebook_post', platform: 'facebook', caption: 'Festive looks from Loomlane. #ad', mediaUrl: '/api/v1/media/samples/festive.jpg', rewardPaise: 12000, slots: 40, endsAt: day(8), steps: ['Save the photo', 'Copy the caption', `Post it on your Facebook page ${label}`, 'Paste the post link here'] },
+      { ...base, title: 'WhatsApp status clip', brand: 'Tiffin Trail', type: 'whatsapp_clip', platform: 'whatsapp', mediaUrl: '/api/v1/media/samples/clip.mp4', rewardPaise: 6000, slots: 80, endsAt: day(6), steps: ['Save the clip', 'Put it on your WhatsApp status', 'Keep it up for 24 hours', 'Send a screenshot'] },
+      { ...base, title: 'Snap the new pack', brand: 'Zipwheel', type: 'snapchat_story', platform: 'snapchat', mediaUrl: '/api/v1/media/samples/pack.jpg', rewardPaise: 7000, slots: 50, endsAt: day(4), steps: ['Save the photo', 'Add it to your Snapchat story', 'Keep it up for 24 hours', 'Send a screenshot'] },
       { ...base, title: 'Tell us what you think', brand: 'Kettle Street Chai', type: 'comment', platform: 'instagram', rewardPaise: 4000, slots: 70, endsAt: day(9), steps: ['Open the brand post in the app', 'Write a real comment about the product', 'Send a screenshot of your comment'] },
-      { ...base, title: 'Watch and give feedback', brand: 'Bright Coaching', type: 'youtube_feedback', platform: 'youtube', mediaUrl: 'https://example.com/class.mp4', rewardPaise: 9000, slots: 30, endsAt: day(11), steps: ['Watch the full video', 'Write private feedback for the creator', 'Send your notes here'] },
+      { ...base, title: 'Watch and give feedback', brand: 'Bright Coaching', type: 'youtube_feedback', platform: 'youtube', mediaUrl: '/api/v1/media/samples/class.mp4', rewardPaise: 9000, slots: 30, endsAt: day(11), steps: ['Watch the full video', 'Write private feedback for the creator', 'Send your notes here'] },
     ]);
     console.log('Added sample tasks');
   }
 
   const extra = [
-    { ...base, title: 'Share the festive post', brand: 'Loomlane', type: 'facebook_post', platform: 'facebook', caption: 'Festive looks from Loomlane. #ad', mediaUrl: 'https://example.com/festive.jpg', rewardPaise: 12000, slots: 40, endsAt: day(8), steps: ['Save the photo', 'Copy the caption', `Post it on your Facebook page ${label}`, 'Paste the post link here'] },
-    { ...base, title: 'WhatsApp status clip', brand: 'Tiffin Trail', type: 'whatsapp_clip', platform: 'whatsapp', mediaUrl: 'https://example.com/clip.mp4', rewardPaise: 6000, slots: 80, endsAt: day(6), steps: ['Save the clip', 'Put it on your WhatsApp status', 'Keep it up for 24 hours', 'Send a screenshot'] },
-    { ...base, title: 'Snap the new pack', brand: 'Zipwheel', type: 'snapchat_story', platform: 'snapchat', mediaUrl: 'https://example.com/pack.jpg', rewardPaise: 7000, slots: 50, endsAt: day(4), steps: ['Save the photo', 'Add it to your Snapchat story', 'Keep it up for 24 hours', 'Send a screenshot'] },
+    { ...base, title: 'Share the festive post', brand: 'Loomlane', type: 'facebook_post', platform: 'facebook', caption: 'Festive looks from Loomlane. #ad', mediaUrl: '/api/v1/media/samples/festive.jpg', rewardPaise: 12000, slots: 40, endsAt: day(8), steps: ['Save the photo', 'Copy the caption', `Post it on your Facebook page ${label}`, 'Paste the post link here'] },
+    { ...base, title: 'WhatsApp status clip', brand: 'Tiffin Trail', type: 'whatsapp_clip', platform: 'whatsapp', mediaUrl: '/api/v1/media/samples/clip.mp4', rewardPaise: 6000, slots: 80, endsAt: day(6), steps: ['Save the clip', 'Put it on your WhatsApp status', 'Keep it up for 24 hours', 'Send a screenshot'] },
+    { ...base, title: 'Snap the new pack', brand: 'Zipwheel', type: 'snapchat_story', platform: 'snapchat', mediaUrl: '/api/v1/media/samples/pack.jpg', rewardPaise: 7000, slots: 50, endsAt: day(4), steps: ['Save the photo', 'Add it to your Snapchat story', 'Keep it up for 24 hours', 'Send a screenshot'] },
     { ...base, title: 'Tell us what you think', brand: 'Kettle Street Chai', type: 'comment', platform: 'instagram', rewardPaise: 4000, slots: 70, endsAt: day(9), steps: ['Open the brand post in the app', 'Write a real comment about the product', 'Send a screenshot of your comment'] },
-    { ...base, title: 'Watch and give feedback', brand: 'Bright Coaching', type: 'youtube_feedback', platform: 'youtube', mediaUrl: 'https://example.com/class.mp4', rewardPaise: 9000, slots: 30, endsAt: day(11), steps: ['Watch the full video', 'Write private feedback for the creator', 'Send your notes here'] },
+    { ...base, title: 'Watch and give feedback', brand: 'Bright Coaching', type: 'youtube_feedback', platform: 'youtube', mediaUrl: '/api/v1/media/samples/class.mp4', rewardPaise: 9000, slots: 30, endsAt: day(11), steps: ['Watch the full video', 'Write private feedback for the creator', 'Send your notes here'] },
   ];
   for (const task of extra) {
     if (!(await Task.findOne({ title: task.title }))) await Task.create(task);
   }
+
+  // Older sample tasks pointed at links that do not exist.
+  for (const old of await Task.find({ mediaUrl: /^https:\/\/example\.com\// })) {
+    const name = old.mediaUrl.split('/').pop();
+    const known = ['launch.mp4', 'ride.mp4', 'sale.jpg', 'festive.jpg', 'clip.mp4', 'pack.jpg', 'class.mp4'].includes(name);
+    old.mediaUrl = `/api/v1/media/samples/${known ? name : name.endsWith('.mp4') ? 'launch.mp4' : 'sale.jpg'}`;
+    await old.save();
+  }
+  await Task.updateOne({ title: 'Tell us what you think', mediaUrl: '' }, { $set: { mediaUrl: '/api/v1/media/samples/chai.jpg' } });
 
   await Task.updateOne({ title: 'Post our launch video', slotsTaken: 0 }, { $set: { slotsTaken: 35 } });
   await Task.updateOne({ title: 'Festive sale photo', slotsTaken: 0 }, { $set: { slotsTaken: 60 } });

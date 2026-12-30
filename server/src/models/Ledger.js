@@ -6,7 +6,7 @@ const ledgerSchema = new mongoose.Schema(
     title: { type: String, required: true },
     note: { type: String, default: '' },
     amountPaise: { type: Number, required: true },
-    kind: { type: String, enum: ['earn', 'pending', 'withdraw', 'business_add', 'business_spend', 'invite'], required: true },
+    kind: { type: String, enum: ['earn', 'pending', 'withdraw', 'business_add', 'business_spend', 'business_refund', 'invite'], required: true },
   },
   { timestamps: true },
 );
